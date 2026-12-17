@@ -49,8 +49,9 @@ Mục tiêu: Hoàn thiện toàn bộ cơ chế chơi, bố cục không gian, l
 - **Agent phụ trách:** `dom-network` (hỗ trợ UI bởi `dom-web-designer`)
 - **Mục tiêu:** Biến căn nhà thành phòng triển lãm có hơi thở cộng đồng nhưng vẫn văn minh, an toàn tuyệt đối cho portfolio cá nhân.
 
-### 3.1. Cozy Presence & Đồng Bộ Ngoại Hình
-- [ ] Đồng bộ thời gian thực vị trí `(x, y)`, hướng `Facing8`, trạng thái hoạt ảnh (`idle | walk | run | interact | jump`) và JSON `CharacterAppearance` của từng khách qua WebSocket (**Supabase Realtime** hoặc **PartyKit / Cloudflare Durable Objects** gói miễn phí 0đ).
+### 3.1. Cozy Presence & Đồng Bộ Ngoại Hình *(Chốt hạ tầng 0đ mãi mãi ✅)*
+- [ ] **Hạ tầng đã chốt (0đ vĩnh viễn, không cần gắn thẻ, không lo phát sinh phí):** dùng **Firebase Spark Plan (Realtime Database)** — miễn phí mãi mãi tới **100 người online cùng lúc** (hoặc **Supabase Free** dự phòng ~200 người), không phụ thuộc gói dùng thử 90 ngày.
+- [ ] Đồng bộ thời gian thực vị trí `(x, y)`, hướng `Facing8`, trạng thái hoạt ảnh (`idle | walk | run | interact | jump`) và JSON `CharacterAppearance` của từng khách.
 - [ ] Nội suy chuyển động mượt (interpolation với tick gửi ~100ms) để giữ 60fps ổn định cả trên điện thoại.
 - [ ] Hiển thị trạng thái nhỏ khi người khác đang đứng xem một khung tranh.
 
@@ -60,9 +61,8 @@ Mục tiêu: Hoàn thiện toàn bộ cơ chế chơi, bố cục không gian, l
 - [ ] Không mở chat tự do (tránh rủi ro nội dung xấu/spam trên portfolio gửi khách hàng & nhà tuyển dụng).
 
 ### 3.3. Chia Phòng, Giới Hạn Khách & Dự Phòng Quá Tải
-- [ ] **Auto-Room Sharding**: Giới hạn **15–20 khách / phòng** để không che khuất tranh; khách vượt ngưỡng tự động sang Phòng #2, #3... kèm nút **copy link mời bạn bè vào chung phòng**.
-- [ ] **Mức chịu tải mục tiêu**: ~100–200 khách online cùng lúc ở gói miễn phí 0đ (dễ nâng gói \$5–\$25/tháng lên 500–2.000+ khách khi có đợt viral).
-- [ ] **Graceful Fallback (Bắt buộc)**: Khi mất kết nối hoặc chạm trần gói miễn phí, tự động ẩn lớp multiplayer và chạy mượt ở chế độ tham quan một mình — trang web không bao giờ sập hay báo lỗi.
+- [ ] **Auto-Room Sharding**: Giới hạn **15–20 khách / phòng** để không che khuất tranh; khách vượt ngưỡng tự động sang Phòng #2, #3... (tối đa ~5 phòng × 20 người = 100 khách cùng lúc ở gói 0đ mãi mãi) kèm nút **copy link mời bạn bè vào chung phòng**.
+- [ ] **Graceful Fallback (Bắt buộc)**: Khi mất kết nối hoặc chạm trần 100 kết nối miễn phí (khách thứ 101+), tự động ẩn lớp multiplayer và chạy mượt ở chế độ tham quan một mình — trang web không bao giờ sập, không báo lỗi, không phát sinh chi phí.
 
 ---
 
@@ -85,7 +85,7 @@ Mục tiêu: Hoàn thiện toàn bộ cơ chế chơi, bố cục không gian, l
 - [ ] **Kiểm thử tổng lực độc lập (`dom-qa` — Mandatory Go-Live Gate)**:
   - Test trên điện thoại dọc (`390×844`) & thiết bị/CPU yếu (giới hạn FPS, dung lượng bundle & tổng nặng ảnh/nhạc).
   - Xác nhận 0 console error, 0 broken asset, 0 overflow, tương tác & multiplayer fallback hoạt động trơn tru.
-- [ ] **Xuất bản & Vận hành**: Duyệt phát hành qua `dom-director`, thay link lên Linktree/MXH (chạy trên GitHub Pages miễn phí, sẵn sàng gắn tên miền riêng bất kỳ lúc nào), và chuyển sang nhịp bảo trì định kỳ hàng tháng (`dom-art-curator`) + theo mùa (`dom-minigame-seasonal`).
+- [ ] **Tên miền & Xuất bản**: Tư vấn chi tiết phương án mua tên miền riêng (hoặc dùng tên miền phụ miễn phí) khi tới bước Go-Live; duyệt phát hành qua `dom-director`, thay link lên Linktree/MXH, và chuyển sang nhịp bảo trì định kỳ hàng tháng (`dom-art-curator`) + theo mùa (`dom-minigame-seasonal`).
 
 ---
 
