@@ -17,7 +17,7 @@ import { evaluateTimeOfDay, TIME_MODE_ORDER, type TimeOfDayState } from './game/
 import { TitleScreen } from './components/TitleScreen';
 import { LoadingScreen } from './components/LoadingScreen';
 import type { AppMode } from './components/TopHud';
-import { FloatingMenuButton, GameMenuPopup } from './components/GameMenuPopup';
+import { FloatingMenuButton, GameMenuPopup, type UiTheme } from './components/GameMenuPopup';
 import { GameView } from './components/GameView';
 import { QuickGallery } from './components/QuickGallery';
 import { ArtworkLightbox } from './components/ArtworkLightbox';
@@ -25,6 +25,19 @@ import { DialogBox, type ActiveDialog } from './components/DialogBox';
 import { AboutModal, ContactModal, MerchModal } from './components/InfoModals';
 import { CharacterCustomizerModal } from './components/CharacterCustomizerModal';
 import type { InteractionEvent } from './game/engine/GameEngine';
+
+const THEME_STORAGE_KEY = 'dom-portfolio-theme';
+
+function loadInitialTheme(): UiTheme {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'light';
+}
 
 type OverlayState =
   | { kind: 'none' }
@@ -41,6 +54,7 @@ export function App() {
   const [isLoadingGame, setIsLoadingGame] = useState(false);
   const loadingTimerRef = useRef<number | null>(null);
 
+  const [theme, setTheme] = useState<UiTheme>(() => loadInitialTheme());
   const [locale, setLocale] = useState<Locale>('vi');
   const [seasonId, setSeasonId] = useState<SeasonId>(DEFAULT_ACTIVE_SEASON);
   const [timeMode, setTimeMode] = useState<TimeOfDayMode>('auto');
@@ -58,12 +72,26 @@ export function App() {
   const currentSeason = seasons[seasonId];
 
   useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [theme]);
+
+  useEffect(() => {
     return () => {
       if (loadingTimerRef.current !== null) {
         window.clearTimeout(loadingTimerRef.current);
       }
     };
   }, []);
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+    soundEngine.playChime();
+  };
 
   const handleChangeAppearance = useCallback((next: CharacterAppearance) => {
     setPlayerAppearance(next);
@@ -201,7 +229,7 @@ export function App() {
     mode !== 'game' || isLoadingGame || overlay.kind !== 'none' || activeDialog !== null;
 
   return (
-    <div className="min-h-dvh w-full bg-[#3A1B0E] text-[#FFEAD8]">
+    <div className="min-h-dvh w-full bg-[var(--dom-canvas)] text-[var(--dom-ink)]">
       {/* Welcome Page (Animated 1x Artwork + Single Start Button) */}
       {mode === 'title' && <TitleScreen locale={locale} onStartGame={handleStartGame} />}
 
@@ -250,17 +278,19 @@ export function App() {
         />
       )}
 
-      {/* 1-Layer Popup Menu (Character Customizer + Toy Toggles + 4 Animated PixelFoil Banners) */}
+      {/* Frameless Floating Popup Menu (Large Character Card + 4 Animated PixelFoil Banners) */}
       {overlay.kind === 'menu' && (
         <GameMenuPopup
           mode={mode}
           locale={locale}
+          theme={theme}
           season={currentSeason}
           timeState={timeState}
           audioEnabled={audioEnabled}
           showDpad={showDpad}
           playerAppearance={playerAppearance}
           onClose={() => setOverlay({ kind: 'none' })}
+          onToggleTheme={handleToggleTheme}
           onOpenCustomizer={() => setOverlay({ kind: 'customizer' })}
           onRandomizeAppearance={handleRandomizeAppearance}
           onOpenAbout={() => setOverlay({ kind: 'about' })}

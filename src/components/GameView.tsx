@@ -139,9 +139,9 @@ export function GameView({
       }`}
       aria-hidden={!active}
     >
-      {/* Minimal top-left zone pill (HUD <= 10%, Zero-Tutorial immersion) */}
-      <div className="pointer-events-none fixed left-3 top-3 z-10 rounded-lg border-2 border-[#7A3E24] bg-[#3A1B0E]/88 px-3 py-1.5 text-xs text-[#D9B69E] shadow-[0_3px_0_#291209] backdrop-blur-[2px] sm:left-4 sm:top-4">
-        <span className="font-pixel font-bold text-[#FBB871]">{zoneTitle}</span>
+      {/* Minimal top-left zone pill (HUD <= 10%, Light/Dark adaptive) */}
+      <div className="pointer-events-none fixed left-3 top-3 z-10 rounded-xl border-2 border-[var(--dom-border-strong)] bg-[var(--dom-surface)]/92 px-3 py-1.5 text-xs text-[var(--dom-ink)] shadow-[0_3px_0_var(--dom-hard-shadow)] backdrop-blur-[2px] sm:left-4 sm:top-4">
+        <span className="font-pixel font-bold text-[var(--dom-accent-strong)]">{zoneTitle}</span>
       </div>
 
       <canvas

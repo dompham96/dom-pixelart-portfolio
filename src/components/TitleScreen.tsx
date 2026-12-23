@@ -23,30 +23,46 @@ export function TitleScreen({ locale, onStartGame }: TitleScreenProps) {
         src={`${BASE}assets/ui/welcome-bg.webp`}
         alt="Dom Pixel Art — Welcome Window"
         draggable={false}
-        className="pixelated pointer-events-none fixed inset-0 h-full w-full object-cover object-[46%_50%] sm:object-[50%_72%]"
+        className="pixelated pointer-events-none fixed inset-0 h-full w-full object-cover object-[46%_46%] sm:object-[50%_76%]"
       />
 
       {/* Soft warm atmospheric bottom fade only so the START button stands out without dimming the cat */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#291209]/70 via-[#291209]/20 to-transparent"
+        className="pointer-events-none fixed inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#291209]/72 via-[#291209]/22 to-transparent"
       />
 
-      {/* Single START Button: centered horizontally, resting cleanly below the cat on the lower sill/wall */}
-      <div className="relative z-10 mb-[15dvh] flex flex-col items-center p-2 sm:mb-[4.5dvh]">
+      {/* Larger START Button positioned lower below the cat + gentle inviting golden glow aura */}
+      <div className="relative z-10 mb-[6.5dvh] flex flex-col items-center p-3 sm:mb-[2.5dvh]">
         <button
           id="btn-start-game"
           type="button"
           onClick={onStartGame}
           aria-label={locale === 'vi' ? 'Bắt đầu vào nhà Dom' : 'Start Game'}
-          className="dom-btn-shell min-h-[60px] min-w-[168px] p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBB871]"
+          className="dom-btn-shell group relative min-h-[80px] min-w-[224px] p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBB871] sm:min-h-[100px] sm:min-w-[280px]"
         >
-          <span className="dom-btn-face block">
+          {/* Soft warm breathing golden aura behind the button */}
+          <span
+            aria-hidden="true"
+            className="animate-start-aura pointer-events-none absolute -inset-5 rounded-full blur-xl"
+            style={{
+              background:
+                'radial-gradient(ellipse at center, rgba(255, 212, 112, 0.62) 0%, rgba(251, 184, 113, 0.28) 48%, transparent 74%)',
+            }}
+          />
+
+          {/* Subtle inviting golden ripple ring */}
+          <span
+            aria-hidden="true"
+            className="animate-start-ripple pointer-events-none absolute inset-1 rounded-2xl border-2 border-[#FFDF9E]/75"
+          />
+
+          <span className="dom-btn-face relative z-10 block">
             <img
               src={`${BASE}assets/ui/start-button.webp`}
               alt="START"
               draggable={false}
-              className="pixelated block h-[60px] w-[168px] drop-shadow-[0_6px_0_rgba(41,18,9,0.85)] sm:h-[68px] sm:w-[190px]"
+              className="pixelated block h-[80px] w-[224px] drop-shadow-[0_6px_0_rgba(41,18,9,0.85)] transition-[filter] duration-200 group-hover:drop-shadow-[0_0_18px_rgba(255,214,112,0.85)] sm:h-[100px] sm:w-[280px]"
             />
           </span>
         </button>
