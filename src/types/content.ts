@@ -12,6 +12,8 @@ export interface ArtworkMedia {
   title: LocalizedText;
   /** Optional relative path inside public/ (e.g., "assets/artworks/saigon-tales/com-tam.png"). Falls back to procedural pixel art preview when absent. */
   src?: string;
+  /** Optional transparent PNG mask of identical pixel dimensions marking selective foil-stamped areas (ép kim). */
+  foilMask?: string;
   /** Key for procedural pixel art renderer when no PNG/GIF has been dropped in yet. */
   proceduralKey: string;
   dimensions?: string;
@@ -43,6 +45,8 @@ export interface MerchItem {
   collectionId: string;
   proceduralKey: string;
   src?: string;
+  /** Optional transparent PNG mask of identical pixel dimensions marking selective foil-stamped areas (ép kim). */
+  foilMask?: string;
   available: boolean;
 }
 

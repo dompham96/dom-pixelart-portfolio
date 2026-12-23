@@ -83,8 +83,33 @@ Tài liệu hướng dẫn **Dom tự vẽ thủ công toàn bộ giao diện (U
 
 ---
 
-## 3. Quy Trình Cập Nhật Siêu Nhanh
+## 3. Hiệu Ứng Ép Kim Chọn Lọc (Selective Pixel Foil Stamp & 100% Pixel Warp)
 
-1. Dom vẽ phác thảo (`mockups/`) hoặc các asset hoàn chỉnh rồi thả vào `Dom web/04_UI_UX_Design/` trên Google Drive.
+Áp dụng dành riêng cho **Dom Gallery** (Huy hiệu Mini-Map / Artbook) và **Merch Postcard** để tạo cảm giác cầm thẻ sưu tầm in ép kim thật tay:
+
+### Quy tắc tương tác & hiển thị đã chốt:
+- **Trạng thái nghỉ (`0° / 0°`)**: Thẻ nằm phẳng **100% nguyên bản pixel**, không bóp hình, không tự xoay, không chạy theo con trỏ khi chỉ rê chuột qua.
+- **Tương tác cầm nắm (Press & Drag / Touch Drag)**: Chỉ khi người xem **bấm giữ kéo thả bằng chuột** hoặc **chạm kéo ngón tay**, thẻ mới nhấc nhẹ lên, nghiêng 3D theo chuẩn **100% Pixel-Locked Nearest-Neighbor Warp** (khóa hoàn toàn vào lưới pixel, không lệch độ phân giải) và đàn hồi về phẳng nguyên bản khi thả tay.
+- **Hiệu ứng ép kim chọn lọc (Selective 4×4 Bayer Dither Foil)**: Vệt sáng dither dịu mắt **chỉ phát sáng trên vùng được Dom đánh dấu**, phần giấy/tranh còn lại giữ nguyên độ mờ mịn sắc nét của bản vẽ gốc.
+
+### Cách Dom xuất file Mask ép kim (`*_foil.png`) trong Workflow:
+Đặt file mask **cùng thư mục** với file tranh/postcard/huy hiệu gốc (trong `01_Artworks_Monthly/`, `03_Merch_And_Info/`, hoặc `04_UI_UX_Design/gallery_map/badges/`), đặt tên thêm hậu tố **`_foil.png`**:
+
+```text
+Ví dụ:
+├── com-co-tam.png        (Ảnh artwork / postcard gốc)
+└── com-co-tam_foil.png   (Layer mask ép kim — cùng kích thước 1× pixel, nền trong suốt!)
+```
+
+- **Nền trong suốt (`Alpha = 0`)**: Vùng giấy thường, không bắt sáng foil.
+- **Vùng có tô màu (`Alpha > 0`)**: Vùng được **ép kim** (ví dụ: chữ tiêu đề, ngôi sao, viền khung, ánh đèn, chi tiết kim loại...).
+  - Tô **trắng `#FFFFFF`**: ánh kim vàng ấm / hologram mặc định.
+  - Tô **màu cụ thể** (vd `#FFCF3D` vàng kim, `#E0F2FE` bạc, `#F472B6` hồng ánh kim): vệt dither ép kim sẽ phản chiếu đúng tông màu đó!
+
+---
+
+## 4. Quy Trình Cập Nhật Siêu Nhanh
+
+1. Dom vẽ phác thảo (`mockups/`) hoặc các asset hoàn chỉnh (kèm `*_foil.png` nếu muốn ép kim) rồi thả vào Google Drive (`01_Artworks_Monthly/`, `03_Merch_And_Info/`, `04_UI_UX_Design/`).
 2. Nhắn AI: **`/dom-web-designer xem và cập nhật UI mới từ Drive`**.
-3. Agent tự tải ảnh từ Drive, tối ưu đường dẫn vào `public/assets/ui/`, code ghép tương tác (mini-map + lật sách), chạy `npm run check`, rồi đẩy lên GitHub để web tự cập nhật!
+3. Agent tự tải ảnh từ Drive, tối ưu đường dẫn vào `public/assets/`, gắn tương tác (mini-map, lật sách, thẻ ép kim 100% pixel warp), chạy `npm run check`, rồi đẩy lên GitHub để web tự cập nhật!
