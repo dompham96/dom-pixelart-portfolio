@@ -334,23 +334,23 @@ export function QuickGallery({ locale, onSelectCollection, onSwitchToGame }: Qui
   }, [mapEntries]);
 
   return (
-    <main className="museum-backdrop min-h-dvh w-full px-3 pb-14 pt-16 sm:px-6 lg:px-8">
+    <main className="museum-backdrop min-h-dvh w-full px-3 pb-16 pt-5 sm:px-6 sm:pt-7 lg:px-8">
       <div className="mx-auto max-w-6xl">
-        {/* Compact RPG Map Header */}
-        <div className="mb-4 flex flex-col justify-between gap-3 border-b-2 border-[#3B3630] pb-4 md:flex-row md:items-end">
+        {/* Compact RPG Map Header (leaves right clearance for floating #hud-menu-btn) */}
+        <div className="mb-3 flex flex-col justify-between gap-3 pr-14 md:flex-row md:items-end md:pr-16">
           <div>
             <div className="mb-1 flex items-center gap-2">
-              <Compass className="h-4 w-4 text-[#FFCF3D]" />
-              <span className="font-mono-code text-[11px] uppercase tracking-[0.2em] text-[#FFCF3D]">
+              <Compass className="h-4 w-4 text-[var(--dom-accent-strong)]" />
+              <span className="font-mono-code text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--dom-accent-strong)]">
                 {locale === 'vi'
                   ? 'Bản đồ Triển lãm • Draft Demo'
                   : 'Exhibition Mini-Map • Draft Demo'}
               </span>
             </div>
-            <h1 className="font-pixel text-2xl font-bold text-[#F5EFE6] sm:text-4xl">
+            <h1 className="font-pixel text-2xl font-bold text-[var(--dom-ink)] sm:text-4xl">
               DOM GALLERY MAP
             </h1>
-            <p className="mt-1 text-xs text-[#A89F91] sm:text-sm">
+            <p className="mt-1 text-xs leading-relaxed text-[var(--dom-ink-muted)] sm:text-sm">
               {locale === 'vi'
                 ? 'Mỗi huy hiệu là một bộ tranh trên bản đồ. Bấm vào huy hiệu để mở cuốn sách và lật từng trang khám phá.'
                 : 'Each badge marks a pixel art series on the map. Click any badge to open its flipbook and turn the pages.'}
@@ -360,12 +360,17 @@ export function QuickGallery({ locale, onSelectCollection, onSwitchToGame }: Qui
           <button
             type="button"
             onClick={onSwitchToGame}
-            className="pixel-btn pixel-btn-primary flex shrink-0 items-center justify-center gap-2 self-start px-3.5 py-2 text-xs font-bold sm:text-sm md:self-auto"
+            className="dom-btn-shell shrink-0 self-start md:self-auto"
           >
-            <Gamepad2 className="h-4 w-4" />
-            <span>{locale === 'vi' ? 'Vào nhà chơi Minigame' : 'Back to 2D Minigame'}</span>
+            <span className="dom-btn-face dom-stamp-face font-pixel flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold sm:text-sm">
+              <Gamepad2 className="h-4 w-4" />
+              <span>{locale === 'vi' ? 'Vào nhà chơi Minigame' : 'Back to 2D Minigame'}</span>
+            </span>
           </button>
         </div>
+
+        {/* Seam #3: Pixel Bayer Dither Divider */}
+        <div className="dom-bayer-seam mb-4 opacity-70" aria-hidden="true" />
 
         {/* Filter Bar */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -381,7 +386,7 @@ export function QuickGallery({ locale, onSelectCollection, onSwitchToGame }: Qui
                     const firstMatch = mapEntries.find((e) => matchesFilter(e.col, f.id));
                     if (firstMatch) setFocusedId(firstMatch.col.id);
                   }}
-                  className={`pixel-btn px-3 py-1 text-xs sm:text-sm ${
+                  className={`pixel-btn rounded-xl px-3 py-1.5 text-xs sm:text-sm ${
                     active ? 'pixel-btn-primary font-bold' : ''
                   }`}
                 >
@@ -391,25 +396,25 @@ export function QuickGallery({ locale, onSelectCollection, onSwitchToGame }: Qui
             })}
           </div>
 
-          <span className="font-mono-code hidden text-[11px] text-[#A89F91] sm:inline">
+          <span className="font-mono-code hidden text-[11px] text-[var(--dom-ink-muted)] sm:inline">
             {locale === 'vi' ? '★ Click huy hiệu → Mở sách lật trang' : '★ Click badge → Open artbook'}
           </span>
         </div>
 
         {/* Interactive Pixel Mini-Map Stage */}
-        <section className="pixel-panel relative overflow-hidden p-2 sm:p-3">
+        <section className="relative overflow-hidden rounded-2xl border-[3px] border-[var(--dom-border-strong)] bg-[var(--dom-surface)] p-2.5 shadow-[0_14px_36px_rgba(41,18,9,0.22),0_5px_0_var(--dom-hard-shadow)] sm:p-3.5">
           {/* Mobile horizontal pan hint */}
           <div className="mb-1.5 flex items-center justify-between px-1 sm:hidden">
-            <span className="font-mono-code text-[10px] text-[#FFCF3D]">
+            <span className="font-mono-code text-[10px] font-semibold text-[var(--dom-accent-strong)]">
               {locale === 'vi' ? '← Vuốt ngang bản đồ →' : '← Swipe map horizontally →'}
             </span>
-            <span className="font-mono-code text-[10px] text-[#A89F91]">
+            <span className="font-mono-code text-[10px] text-[var(--dom-ink-muted)]">
               {locale === 'vi' ? 'Chạm huy hiệu mở sách' : 'Tap badge to open'}
             </span>
           </div>
 
           <div className="overflow-x-auto pb-1 sm:overflow-visible sm:pb-0">
-            <div className="relative aspect-[16/9] min-w-[620px] w-full overflow-hidden border-2 border-[#3B3630] bg-[#12151C] sm:min-w-0">
+            <div className="relative aspect-[16/9] min-w-[620px] w-full overflow-hidden rounded-xl border-2 border-[#5C240C] bg-[#12151C] shadow-[inset_0_0_24px_rgba(0,0,0,0.45)] sm:min-w-0">
               {/* Crisp Pixel Overworld Canvas */}
               <canvas
                 ref={mapCanvasRef}
@@ -420,25 +425,25 @@ export function QuickGallery({ locale, onSelectCollection, onSwitchToGame }: Qui
               {/* Subtle map frame vignette */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 shadow-[inset_0_0_48px_rgba(10,9,8,0.75)]"
+                className="pointer-events-none absolute inset-0 shadow-[inset_0_0_48px_rgba(18,12,8,0.68)]"
               />
 
               {/* Decorative RPG Compass Rose (top-right) */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute right-3 top-3 z-10 flex flex-col items-center border border-[#3B3630] bg-[#131211]/85 px-2 py-1.5"
+                className="pointer-events-none absolute right-3 top-3 z-10 flex flex-col items-center rounded-lg border border-[#9E5938] bg-[#291209]/88 px-2 py-1.5"
               >
-                <span className="font-pixel text-[10px] font-bold leading-none text-[#FFCF3D]">N</span>
-                <Compass className="my-0.5 h-4 w-4 text-[#A89F91]" />
-                <span className="font-mono-code text-[9px] leading-none text-[#A89F91]">16-BIT</span>
+                <span className="font-pixel text-[10px] font-bold leading-none text-[#FBB871]">N</span>
+                <Compass className="my-0.5 h-4 w-4 text-[#EBC9AE]" />
+                <span className="font-mono-code text-[9px] leading-none text-[#EBC9AE]">16-BIT</span>
               </div>
 
               {/* Coordinates stamp (top-left) */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-3 z-10 border border-[#3B3630] bg-[#131211]/85 px-2.5 py-1"
+                className="pointer-events-none absolute left-3 top-3 z-10 rounded-lg border border-[#9E5938] bg-[#291209]/88 px-2.5 py-1"
               >
-                <span className="font-mono-code text-[10px] uppercase tracking-wider text-[#A89F91]">
+                <span className="font-mono-code text-[10px] uppercase tracking-wider text-[#FFF3E6]">
                   {locale === 'vi' ? 'THẾ GIỚI DOM • 8 ĐỊA ĐIỂM' : 'DOM WORLD • 8 LANDMARKS'}
                 </span>
               </div>
@@ -453,18 +458,18 @@ export function QuickGallery({ locale, onSelectCollection, onSwitchToGame }: Qui
                 <polyline
                   points={trailPoints}
                   fill="none"
-                  stroke="#0a0908"
+                  stroke="#1A0B05"
                   strokeWidth="0.9"
                   strokeDasharray="1.8 1.6"
-                  opacity="0.7"
+                  opacity="0.72"
                 />
                 <polyline
                   points={trailPoints}
                   fill="none"
-                  stroke="#FFCF3D"
+                  stroke="#FBB871"
                   strokeWidth="0.45"
                   strokeDasharray="1.8 1.6"
-                  opacity="0.58"
+                  opacity="0.65"
                 />
               </svg>
 
@@ -492,32 +497,32 @@ export function QuickGallery({ locale, onSelectCollection, onSwitchToGame }: Qui
                     {highlighted && (
                       <span
                         aria-hidden="true"
-                        className="animate-map-beacon pointer-events-none absolute -inset-1.5 border-2"
+                        className="animate-map-beacon pointer-events-none absolute -inset-1.5 rounded-lg border-2"
                         style={{ borderColor: col.accentColor }}
                       />
                     )}
 
                     {/* Badge Crest Medallion */}
                     <div
-                      className="relative flex h-12 w-12 items-center justify-center border-2 bg-[#131211] p-1 shadow-[0_4px_0_#0a0908,0_8px_18px_rgba(0,0,0,0.75)] transition sm:h-14 sm:w-14"
+                      className="relative flex h-12 w-12 items-center justify-center rounded-lg border-2 bg-[#291209] p-1 transition sm:h-14 sm:w-14"
                       style={{
-                        borderColor: isFocused ? '#FFCF3D' : col.accentColor,
+                        borderColor: isFocused ? '#FBB871' : col.accentColor,
                         boxShadow: isFocused
-                          ? `0 0 18px ${col.accentColor}66, 0 4px 0 #0a0908`
-                          : '0 4px 0 #0a0908',
+                          ? `0 0 18px ${col.accentColor}77, 0 4px 0 #1A0B05`
+                          : '0 4px 0 #1A0B05',
                       }}
                     >
                       <img
                         src={imgUrl}
                         alt=""
-                        className={`pixelated h-full w-full object-cover ${
+                        className={`pixelated h-full w-full rounded-[4px] object-cover ${
                           isComingSoon ? 'opacity-75 grayscale-[25%]' : ''
                         }`}
                       />
 
                       {/* Corner chapter number or lock tag */}
                       <span
-                        className="font-mono-code absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center border border-[#131211] px-1 text-[9px] font-bold text-[#131211]"
+                        className="font-mono-code absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded border border-[#291209] px-1 text-[9px] font-bold text-[#291209]"
                         style={{ backgroundColor: col.accentColor }}
                       >
                         {isComingSoon ? <Lock className="h-2.5 w-2.5" /> : node.chapter}
@@ -528,15 +533,15 @@ export function QuickGallery({ locale, onSelectCollection, onSwitchToGame }: Qui
                     <div
                       aria-hidden="true"
                       className="mx-auto h-0 w-0 border-x-[6px] border-t-[7px] border-x-transparent"
-                      style={{ borderTopColor: isFocused ? '#FFCF3D' : col.accentColor }}
+                      style={{ borderTopColor: isFocused ? '#FBB871' : col.accentColor }}
                     />
 
                     {/* Compact Ribbon Label */}
                     <div
-                      className={`font-pixel mt-0.5 whitespace-nowrap border px-1.5 py-0.5 text-[10px] leading-tight shadow-[0_2px_0_#0a0908] transition sm:text-[11px] ${
+                      className={`font-pixel mt-0.5 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[10px] leading-tight shadow-[0_2px_0_#1A0B05] transition sm:text-[11px] ${
                         isFocused
-                          ? 'border-[#FFCF3D] bg-[#131211] text-[#FFCF3D]'
-                          : 'border-[#3B3630] bg-[#131211]/92 text-[#F5EFE6]'
+                          ? 'border-[#FBB871] bg-[#291209] font-bold text-[#FBB871]'
+                          : 'border-[#9E5938] bg-[#291209]/92 text-[#FFF3E6]'
                       }`}
                     >
                       {col.title[locale]}
@@ -549,10 +554,10 @@ export function QuickGallery({ locale, onSelectCollection, onSwitchToGame }: Qui
 
           {/* RPG Map Inspector Plaque (Focused Project Preview + Open Artbook CTA) */}
           {focusedEntry && (
-            <div className="mt-2.5 flex flex-col justify-between gap-3 border-2 border-[#3B3630] bg-[#131211]/95 p-3 sm:flex-row sm:items-center sm:p-4">
-              <div className="flex items-center gap-3.5 min-w-0">
+            <div className="mt-3 flex flex-col justify-between gap-3 rounded-xl border-2 border-[var(--dom-border)] bg-[var(--dom-canvas)] p-3.5 shadow-[inset_0_2px_0_rgba(255,255,255,0.2)] sm:flex-row sm:items-center sm:p-4">
+              <div className="flex min-w-0 items-center gap-3.5">
                 <div
-                  className="h-14 w-16 shrink-0 border-2 bg-[#1C1B19] p-1 sm:h-16 sm:w-20"
+                  className="h-14 w-16 shrink-0 rounded-lg border-2 bg-[#291209] p-1 sm:h-16 sm:w-20"
                   style={{ borderColor: focusedEntry.col.accentColor }}
                 >
                   <img
@@ -567,38 +572,38 @@ export function QuickGallery({ locale, onSelectCollection, onSwitchToGame }: Qui
 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono-code inline-flex items-center gap-1 text-[11px] text-[#FFCF3D]">
+                    <span className="font-mono-code inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--dom-accent-strong)]">
                       <MapPin className="h-3 w-3" />
                       {focusedEntry.node.landmark[locale]}
                     </span>
-                    <span className="font-mono-code text-[11px] text-[#A89F91]">
+                    <span className="font-mono-code text-[11px] text-[var(--dom-ink-muted)]">
                       • {focusedEntry.col.year} • {focusedEntry.col.items.length}{' '}
                       {locale === 'vi' ? 'tác phẩm' : focusedEntry.col.items.length > 1 ? 'works' : 'work'}
                     </span>
                     {focusedEntry.col.status === 'coming_soon' && (
-                      <span className="font-pixel inline-flex items-center gap-1 border border-[#FFCF3D]/60 bg-[#FFCF3D]/10 px-1.5 py-0.5 text-[10px] text-[#FFCF3D]">
-                        <Sparkles className="h-2.5 w-2.5" />
+                      <span className="font-pixel inline-flex items-center gap-1 rounded-md border border-[var(--dom-accent-strong)]/60 bg-[var(--dom-accent)]/25 px-1.5 py-0.5 text-[10px] font-bold text-[var(--dom-ink)]">
+                        <Sparkles className="h-2.5 w-2.5 text-[var(--dom-accent-strong)]" />
                         {locale === 'vi' ? 'Sắp ra mắt' : 'Coming Soon'}
                       </span>
                     )}
                     {focusedEntry.col.youtubeIds && focusedEntry.col.youtubeIds.length > 0 && (
-                      <span className="font-mono-code inline-flex items-center gap-1 border border-[#3B3630] bg-[#1C1B19] px-1.5 py-0.5 text-[10px] text-[#F5EFE6]">
-                        <Film className="h-2.5 w-2.5 text-[#FFCF3D]" />
+                      <span className="font-mono-code inline-flex items-center gap-1 rounded-md border border-[var(--dom-border)] bg-[var(--dom-surface)] px-1.5 py-0.5 text-[10px] text-[var(--dom-ink)]">
+                        <Film className="h-2.5 w-2.5 text-[var(--dom-accent-strong)]" />
                         YouTube
                       </span>
                     )}
                     {focusedEntry.col.items.some((i) => Boolean(i.merchId)) && (
-                      <span className="font-mono-code inline-flex items-center gap-1 border border-[#3B3630] bg-[#1C1B19] px-1.5 py-0.5 text-[10px] text-[#F5EFE6]">
-                        <ShoppingBag className="h-2.5 w-2.5 text-[#FFCF3D]" />
+                      <span className="font-mono-code inline-flex items-center gap-1 rounded-md border border-[var(--dom-border)] bg-[var(--dom-surface)] px-1.5 py-0.5 text-[10px] text-[var(--dom-ink)]">
+                        <ShoppingBag className="h-2.5 w-2.5 text-[var(--dom-accent-strong)]" />
                         Postcard
                       </span>
                     )}
                   </div>
 
-                  <h2 className="font-pixel mt-0.5 truncate text-lg font-bold text-[#F5EFE6] sm:text-xl">
+                  <h2 className="font-pixel mt-0.5 truncate text-lg font-bold text-[var(--dom-ink)] sm:text-xl">
                     {focusedEntry.col.title[locale]}
                   </h2>
-                  <p className="line-clamp-1 text-xs text-[#A89F91] sm:text-sm">
+                  <p className="line-clamp-1 text-xs text-[var(--dom-ink-muted)] sm:text-sm">
                     {focusedEntry.col.subtitle[locale]}
                   </p>
                 </div>
@@ -607,22 +612,27 @@ export function QuickGallery({ locale, onSelectCollection, onSwitchToGame }: Qui
               <button
                 type="button"
                 onClick={() => handleOpenBook(focusedEntry.col)}
-                className="pixel-btn pixel-btn-primary flex shrink-0 items-center justify-center gap-2 px-4 py-2.5 text-sm font-bold"
+                className="dom-btn-shell shrink-0"
               >
-                <BookOpen className="h-4 w-4" />
-                <span>{locale === 'vi' ? 'Mở cuốn sách' : 'Open Artbook'}</span>
+                <span className="dom-btn-face dom-stamp-face font-pixel flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold">
+                  <BookOpen className="h-4 w-4" />
+                  <span>{locale === 'vi' ? 'Mở cuốn sách' : 'Open Artbook'}</span>
+                </span>
               </button>
             </div>
           )}
         </section>
 
+        {/* Seam #3 between Map and Badge Tray */}
+        <div className="dom-bayer-seam my-5 opacity-65" aria-hidden="true" />
+
         {/* Quick Badge Collection Tray (Fast access on Mobile & Desktop) */}
-        <section className="mt-5">
+        <section>
           <div className="mb-2.5 flex items-center justify-between">
-            <h2 className="font-pixel text-sm uppercase tracking-wider text-[#A89F91]">
+            <h2 className="font-pixel text-sm font-bold uppercase tracking-wider text-[var(--dom-ink)]">
               {locale === 'vi' ? 'Bộ sưu tập Huy hiệu (8 Dự án)' : 'Project Badges (8 Series)'}
             </h2>
-            <span className="font-mono-code text-[11px] text-[#A89F91]">
+            <span className="font-mono-code text-[11px] text-[var(--dom-ink-muted)]">
               {locale === 'vi' ? 'Bấm để mở sách' : 'Click to open book'}
             </span>
           </div>
@@ -638,29 +648,29 @@ export function QuickGallery({ locale, onSelectCollection, onSwitchToGame }: Qui
                   type="button"
                   onMouseEnter={() => setFocusedId(col.id)}
                   onClick={() => handleOpenBook(col)}
-                  className={`flex items-center gap-2.5 border-2 bg-[#1C1B19] p-2 text-left transition ${
-                    highlighted ? 'opacity-100' : 'opacity-40 hover:opacity-85'
+                  className={`flex items-center gap-2.5 rounded-xl border-2 p-2.5 text-left shadow-[0_3px_0_var(--dom-hard-shadow)] transition duration-150 hover:-translate-y-0.5 ${
+                    highlighted ? 'opacity-100' : 'opacity-45 hover:opacity-85'
                   } ${
                     isFocused
-                      ? 'border-[#FFCF3D] bg-[#252320]'
-                      : 'border-[#3B3630] hover:border-[#A89F91]'
+                      ? 'border-[var(--dom-border-strong)] bg-[var(--dom-surface-elevated)]'
+                      : 'border-[var(--dom-border)] bg-[var(--dom-surface)] hover:border-[var(--dom-accent-strong)]'
                   }`}
                 >
                   <div
-                    className="relative h-10 w-10 shrink-0 border bg-[#131211] p-0.5"
+                    className="relative h-10 w-10 shrink-0 rounded-lg border-2 bg-[#291209] p-0.5"
                     style={{ borderColor: col.accentColor }}
                   >
                     <img
                       src={imgUrl}
                       alt={col.title[locale]}
-                      className="pixelated h-full w-full object-cover"
+                      className="pixelated h-full w-full rounded-[3px] object-cover"
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-mono-code text-[10px] text-[#A89F91]">
+                    <div className="font-mono-code text-[10px] text-[var(--dom-ink-muted)]">
                       #{node.chapter} • {col.year}
                     </div>
-                    <div className="font-pixel truncate text-xs font-bold text-[#F5EFE6] sm:text-sm">
+                    <div className="font-pixel truncate text-xs font-bold text-[var(--dom-ink)] sm:text-sm">
                       {col.title[locale]}
                     </div>
                   </div>

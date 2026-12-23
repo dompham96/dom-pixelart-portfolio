@@ -103,9 +103,11 @@ function StyleChipGroup<T extends string>({
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <span className="font-pixel text-xs uppercase tracking-wider text-[#A89F91]">{label}</span>
+        <span className="font-pixel text-xs font-bold uppercase tracking-wider text-[var(--dom-ink-muted)]">
+          {label}
+        </span>
       </div>
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {options.map((opt) => {
           const active = opt.id === value;
           return (
@@ -114,10 +116,10 @@ function StyleChipGroup<T extends string>({
               type="button"
               onClick={() => onSelect(opt.id)}
               aria-pressed={active}
-              className={`font-pixel border-2 px-2.5 py-2 text-xs transition sm:text-sm ${
+              className={`font-pixel rounded-xl border-2 px-2.5 py-2 text-xs transition sm:text-sm ${
                 active
-                  ? 'border-[#FFCF3D] bg-[#FFCF3D]/15 font-bold text-[#FFCF3D] shadow-[inset_0_1px_0_rgba(255,207,61,0.3)]'
-                  : 'border-[#3B3630] bg-[#131211] text-[#F5EFE6]/85 hover:border-[#A89F91] hover:text-[#F5EFE6]'
+                  ? 'border-[var(--dom-border-strong)] bg-[var(--dom-accent)] font-bold text-[#5C240C] shadow-[0_2px_0_var(--dom-hard-shadow)]'
+                  : 'border-[var(--dom-border)] bg-[var(--dom-canvas)] text-[var(--dom-ink)] hover:border-[var(--dom-accent-strong)]'
               }`}
             >
               {opt.label[locale]}
@@ -150,8 +152,12 @@ function ColorSwatchGroup({
   return (
     <div className={dimmed ? 'opacity-65 transition-opacity hover:opacity-100' : ''}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="font-pixel text-xs uppercase tracking-wider text-[#A89F91]">{label}</span>
-        <span className="font-mono-code text-[11px] text-[#FFCF3D]">{activeName}</span>
+        <span className="font-pixel text-xs font-bold uppercase tracking-wider text-[var(--dom-ink-muted)]">
+          {label}
+        </span>
+        <span className="font-mono-code text-[11px] font-semibold text-[var(--dom-accent-strong)]">
+          {activeName}
+        </span>
       </div>
       <div className="flex flex-wrap gap-2">
         {swatches.map((swatch) => {
@@ -165,10 +171,10 @@ function ColorSwatchGroup({
               title={swatch.label[locale]}
               aria-label={swatch.label[locale]}
               aria-pressed={selected}
-              className={`relative flex h-9 w-9 items-center justify-center border-2 transition sm:h-10 sm:w-10 ${
+              className={`relative flex h-9 w-9 items-center justify-center rounded-lg border-2 transition sm:h-10 sm:w-10 ${
                 selected
-                  ? 'scale-105 border-[#FFCF3D] ring-2 ring-[#FFCF3D]/40'
-                  : 'border-[#3B3630] hover:scale-105 hover:border-[#A89F91]'
+                  ? 'scale-105 border-[var(--dom-border-strong)] ring-2 ring-[var(--dom-accent-strong)]/45'
+                  : 'border-[var(--dom-border)] hover:scale-105 hover:border-[var(--dom-accent-strong)]'
               }`}
               style={{
                 backgroundColor: swatch.hex,
@@ -177,7 +183,7 @@ function ColorSwatchGroup({
             >
               {selected && (
                 <Check
-                  className={`h-4 w-4 stroke-[3] ${light ? 'text-[#131211]' : 'text-[#F5EFE6]'}`}
+                  className={`h-4 w-4 stroke-[3] ${light ? 'text-[#291209]' : 'text-[#FFFDF9]'}`}
                 />
               )}
             </button>
@@ -242,27 +248,32 @@ export function CharacterCustomizerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a0908]/88 p-2.5 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--dom-overlay)] p-0 backdrop-blur-[3px] sm:items-center sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label={locale === 'vi' ? 'Tùy chỉnh nhân vật' : 'Character Customizer'}
       onClick={onClose}
     >
       <div
-        className="pixel-panel relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden"
+        className="animate-dom-sheet relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl border-[3px] border-[var(--dom-border-strong)] bg-[var(--dom-surface)] text-[var(--dom-ink)] shadow-[0_18px_48px_rgba(41,18,9,0.5),0_5px_0_var(--dom-hard-shadow)] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile Bottom-Sheet Grab Handle */}
+        <div className="flex justify-center bg-[var(--dom-canvas)] pt-2 sm:hidden" aria-hidden="true">
+          <span className="h-1 w-10 rounded-full bg-[var(--dom-border)]" />
+        </div>
+
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b-2 border-[#3B3630] bg-[#181715] px-4 py-3 sm:px-5 sm:py-3.5">
+        <div className="flex items-start justify-between gap-3 bg-[var(--dom-canvas)] px-4 pb-3 pt-2.5 sm:px-5 sm:py-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center border-2 border-[#FFCF3D] bg-[#131211]">
-              <Shirt className="h-4 w-4 text-[#FFCF3D]" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--dom-border-strong)] bg-[var(--dom-accent)] text-[#5C240C] shadow-[0_2px_0_var(--dom-hard-shadow)]">
+              <Shirt className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="font-pixel text-lg font-bold leading-tight text-[#FFCF3D] sm:text-2xl">
+              <h2 className="font-pixel text-lg font-bold leading-tight text-[var(--dom-accent-strong)] sm:text-2xl">
                 {locale === 'vi' ? 'TÙY CHỈNH NHÂN VẬT' : 'VISITOR WARDROBE'}
               </h2>
-              <p className="mt-0.5 text-[11px] text-[#A89F91] sm:text-xs">
+              <p className="mt-0.5 text-[11px] text-[var(--dom-ink-muted)] sm:text-xs">
                 {locale === 'vi'
                   ? 'Phối tóc, trang phục & phụ kiện cho chuyến dạo quanh nhà Dom'
                   : 'Style hair, outfit & accessories for your visit to Dom’s studio'}
@@ -272,38 +283,43 @@ export function CharacterCustomizerModal({
           <button
             type="button"
             onClick={onClose}
-            className="pixel-btn shrink-0 p-1.5"
+            className="dom-btn-shell h-11 w-11 shrink-0"
             aria-label="Close"
           >
-            <X className="h-4 w-4" />
+            <span className="dom-btn-face flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[var(--dom-border-strong)] bg-[var(--dom-accent)] text-[#5C240C] shadow-[0_3px_0_var(--dom-hard-shadow)]">
+              <X className="h-5 w-5" strokeWidth={2.5} />
+            </span>
           </button>
         </div>
+
+        {/* Seam #3: Pixel Bayer Dither Divider */}
+        <div className="dom-bayer-seam shrink-0 opacity-75" aria-hidden="true" />
 
         {/* Body: Left/Top Live Preview Stage + Right/Bottom Customization Panel */}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
           {/* Live Preview Stage */}
-          <div className="flex shrink-0 flex-col items-center justify-between gap-2.5 border-b-2 border-[#3B3630] bg-[#151412] p-3.5 md:w-[276px] md:border-b-0 md:border-r-2 md:p-5">
-            {/* Museum Spotlight Pedestal */}
+          <div className="flex shrink-0 flex-col items-center justify-between gap-2.5 border-b-2 border-[var(--dom-border)] bg-[var(--dom-canvas)] p-3.5 md:w-[276px] md:border-b-0 md:border-r-2 md:p-5">
+            {/* Warm Caramel Spotlight Pedestal */}
             <div
-              className="relative flex w-full flex-col items-center justify-center overflow-hidden border-2 border-[#3B3630] bg-[#131211] px-3 pb-3 pt-2"
+              className="relative flex w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-[var(--dom-border)] bg-[var(--dom-portrait-bg)] px-3 pb-3 pt-2 shadow-[inset_0_2px_0_rgba(255,255,255,0.65)]"
               style={{
                 backgroundImage:
-                  'radial-gradient(circle at 50% 22%, rgba(255, 207, 61, 0.16) 0%, rgba(232, 141, 79, 0.05) 45%, rgba(19, 18, 17, 0) 76%)',
+                  'radial-gradient(circle at 50% 24%, rgba(251, 184, 113, 0.34) 0%, rgba(235, 156, 92, 0.08) 52%, transparent 78%)',
               }}
             >
               {/* Subtle corner exhibit brackets */}
-              <span className="pointer-events-none absolute left-1.5 top-1.5 h-2 w-2 border-l-2 border-t-2 border-[#FFCF3D]/45" />
-              <span className="pointer-events-none absolute right-1.5 top-1.5 h-2 w-2 border-r-2 border-t-2 border-[#FFCF3D]/45" />
-              <span className="pointer-events-none absolute bottom-1.5 left-1.5 h-2 w-2 border-b-2 border-l-2 border-[#FFCF3D]/45" />
-              <span className="pointer-events-none absolute bottom-1.5 right-1.5 h-2 w-2 border-b-2 border-r-2 border-[#FFCF3D]/45" />
+              <span className="pointer-events-none absolute left-2 top-2 h-2.5 w-2.5 border-l-2 border-t-2 border-[#BF5C30]/55" />
+              <span className="pointer-events-none absolute right-2 top-2 h-2.5 w-2.5 border-r-2 border-t-2 border-[#BF5C30]/55" />
+              <span className="pointer-events-none absolute bottom-2 left-2 h-2.5 w-2.5 border-b-2 border-l-2 border-[#BF5C30]/55" />
+              <span className="pointer-events-none absolute bottom-2 right-2 h-2.5 w-2.5 border-b-2 border-r-2 border-[#BF5C30]/55" />
 
               <div className="relative flex items-end justify-center">
-                {/* Warm museum floor spotlight pad */}
+                {/* Warm studio floor pad */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute bottom-1 h-5 w-28 rounded-full border border-[#FFCF3D]/30 bg-[#1C1B19]"
+                  className="pointer-events-none absolute bottom-1 h-5 w-28 rounded-full border border-[#CFA07E] bg-[#F2DBC2]"
                   style={{
-                    boxShadow: '0 0 20px rgba(255, 207, 61, 0.18), inset 0 2px 6px rgba(255, 207, 61, 0.12)',
+                    boxShadow: '0 0 18px rgba(251, 184, 113, 0.35), inset 0 2px 4px rgba(191, 92, 48, 0.14)',
                   }}
                 />
                 <CharacterPreviewCanvas
@@ -323,31 +339,31 @@ export function CharacterCustomizerModal({
                   id="btn-customizer-rotate-left"
                   type="button"
                   onClick={rotateLeft}
-                  className="pixel-btn flex h-8 w-8 items-center justify-center"
+                  className="pixel-btn flex h-9 w-9 items-center justify-center rounded-xl"
                   title={locale === 'vi' ? 'Xoay trái' : 'Rotate left'}
                   aria-label={locale === 'vi' ? 'Xoay trái' : 'Rotate left'}
                 >
-                  <ChevronLeft className="h-4 w-4 text-[#FFCF3D]" />
+                  <ChevronLeft className="h-4 w-4 text-[var(--dom-accent-strong)]" />
                 </button>
-                <span className="font-mono-code text-[11px] uppercase tracking-wider text-[#A89F91]">
+                <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider text-[#5C240C]">
                   {FACING_LABELS[facing][locale]}
                 </span>
                 <button
                   id="btn-customizer-rotate-right"
                   type="button"
                   onClick={rotateRight}
-                  className="pixel-btn flex h-8 w-8 items-center justify-center"
+                  className="pixel-btn flex h-9 w-9 items-center justify-center rounded-xl"
                   title={locale === 'vi' ? 'Xoay phải' : 'Rotate right'}
                   aria-label={locale === 'vi' ? 'Xoay phải' : 'Rotate right'}
                 >
-                  <ChevronRight className="h-4 w-4 text-[#FFCF3D]" />
+                  <ChevronRight className="h-4 w-4 text-[var(--dom-accent-strong)]" />
                 </button>
               </div>
             </div>
 
             {/* Preview Animation Toggle */}
             <div className="w-full">
-              <div className="grid grid-cols-4 gap-1">
+              <div className="grid grid-cols-4 gap-1.5">
                 {PREVIEW_ANIMS.map((animOpt) => {
                   const active = previewAnim === animOpt.id;
                   return (
@@ -356,10 +372,10 @@ export function CharacterCustomizerModal({
                       type="button"
                       onClick={() => setPreviewAnim(animOpt.id)}
                       aria-pressed={active}
-                      className={`font-pixel border px-1.5 py-1.5 text-xs transition ${
+                      className={`font-pixel rounded-lg border-2 px-1.5 py-1.5 text-xs transition ${
                         active
-                          ? 'border-[#FFCF3D] bg-[#FFCF3D]/15 font-bold text-[#FFCF3D]'
-                          : 'border-[#3B3630] bg-[#131211] text-[#A89F91] hover:border-[#A89F91] hover:text-[#F5EFE6]'
+                          ? 'border-[var(--dom-border-strong)] bg-[var(--dom-accent)] font-bold text-[#5C240C]'
+                          : 'border-[var(--dom-border)] bg-[var(--dom-surface)] text-[var(--dom-ink-muted)] hover:border-[var(--dom-accent-strong)] hover:text-[var(--dom-ink)]'
                       }`}
                     >
                       {animOpt.label[locale]}
@@ -374,7 +390,7 @@ export function CharacterCustomizerModal({
               id="btn-customizer-randomize"
               type="button"
               onClick={handleRandomize}
-              className="pixel-btn flex w-full items-center justify-center gap-2 border-[#FFCF3D]/70 px-3 py-2 text-sm font-bold text-[#FFCF3D]"
+              className="pixel-btn flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-[var(--dom-accent-strong)]"
             >
               <span aria-hidden="true">🎲</span>
               <span>{locale === 'vi' ? 'Ngẫu nhiên' : 'Randomize'}</span>
@@ -382,12 +398,12 @@ export function CharacterCustomizerModal({
           </div>
 
           {/* Right/Bottom Customization Panel */}
-          <div className="flex min-h-0 flex-1 flex-col bg-[#1C1B19]">
+          <div className="flex min-h-0 flex-1 flex-col bg-[var(--dom-surface)]">
             {/* 4 Compact Category Tabs */}
             <div
               role="tablist"
               aria-label={locale === 'vi' ? 'Danh mục trang phục' : 'Customization categories'}
-              className="grid shrink-0 grid-cols-4 gap-1 border-b-2 border-[#3B3630] bg-[#181715] p-2.5 sm:gap-1.5 sm:px-5 sm:py-3"
+              className="grid shrink-0 grid-cols-4 gap-1.5 border-b-2 border-[var(--dom-border)] bg-[var(--dom-canvas)] p-2.5 sm:px-5 sm:py-3"
             >
               {CATEGORY_TABS.map((tab) => {
                 const active = activeTab === tab.id;
@@ -399,8 +415,8 @@ export function CharacterCustomizerModal({
                     type="button"
                     aria-selected={active}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`pixel-btn whitespace-nowrap px-1.5 py-2 text-[11px] sm:px-3 sm:text-sm ${
-                      active ? 'pixel-btn-primary font-bold' : 'text-[#A89F91]'
+                    className={`pixel-btn whitespace-nowrap rounded-xl px-1.5 py-2 text-[11px] sm:px-3 sm:text-sm ${
+                      active ? 'pixel-btn-primary font-bold' : 'text-[var(--dom-ink-muted)]'
                     }`}
                   >
                     {tab.label[locale]}
@@ -480,10 +496,10 @@ export function CharacterCustomizerModal({
               {activeTab === 'base' && (
                 <div>
                   <div className="mb-2.5 flex items-center justify-between gap-2">
-                    <span className="font-pixel text-xs uppercase tracking-wider text-[#A89F91]">
+                    <span className="font-pixel text-xs font-bold uppercase tracking-wider text-[var(--dom-ink-muted)]">
                       {locale === 'vi' ? 'Tông màu cơ bản' : 'Base Skin Tone'}
                     </span>
-                    <span className="font-mono-code text-[11px] text-[#FFCF3D]">
+                    <span className="font-mono-code text-[11px] font-semibold text-[var(--dom-accent-strong)]">
                       {findSwatchLabel(appearance.baseTone, BASE_TONES, locale)}
                     </span>
                   </div>
@@ -498,14 +514,14 @@ export function CharacterCustomizerModal({
                           type="button"
                           onClick={() => updateField('baseTone', tone.hex)}
                           aria-pressed={selected}
-                          className={`flex items-center gap-3 border-2 p-2.5 text-left transition ${
+                          className={`flex items-center gap-3 rounded-xl border-2 p-2.5 text-left transition ${
                             selected
-                              ? 'border-[#FFCF3D] bg-[#FFCF3D]/12 text-[#FFCF3D]'
-                              : 'border-[#3B3630] bg-[#131211] text-[#F5EFE6] hover:border-[#A89F91]'
+                              ? 'border-[var(--dom-border-strong)] bg-[var(--dom-accent)] text-[#5C240C] shadow-[0_2px_0_var(--dom-hard-shadow)]'
+                              : 'border-[var(--dom-border)] bg-[var(--dom-canvas)] text-[var(--dom-ink)] hover:border-[var(--dom-accent-strong)]'
                           }`}
                         >
                           <span
-                            className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-[#3B3630]"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-[var(--dom-border-strong)]/40"
                             style={{
                               backgroundColor: tone.hex,
                               boxShadow: `inset 0 -5px 0 ${tone.shade}`,
@@ -514,7 +530,7 @@ export function CharacterCustomizerModal({
                             {selected && (
                               <Check
                                 className={`h-4 w-4 stroke-[3] ${
-                                  light ? 'text-[#131211]' : 'text-[#F5EFE6]'
+                                  light ? 'text-[#291209]' : 'text-[#FFFDF9]'
                                 }`}
                               />
                             )}
@@ -523,7 +539,11 @@ export function CharacterCustomizerModal({
                             <div className="font-pixel truncate text-sm font-bold">
                               {tone.label[locale]}
                             </div>
-                            <div className="font-mono-code text-[10px] uppercase text-[#A89F91]">
+                            <div
+                              className={`font-mono-code text-[10px] uppercase ${
+                                selected ? 'text-[#5C240C]/80' : 'text-[var(--dom-ink-muted)]'
+                              }`}
+                            >
                               {tone.hex}
                             </div>
                           </div>
@@ -535,12 +555,12 @@ export function CharacterCustomizerModal({
               )}
 
               {/* Subtle cozy hint */}
-              <div className="flex items-center gap-2 border border-[#3B3630] bg-[#131211]/70 px-3 py-2 text-[11px] text-[#A89F91]">
-                <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#FFCF3D]" />
+              <div className="flex items-center gap-2 rounded-xl border border-dashed border-[var(--dom-border)] bg-[var(--dom-canvas)] px-3 py-2.5 text-[11px] leading-relaxed text-[var(--dom-ink-muted)]">
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--dom-accent-strong)]" />
                 <span>
                   {locale === 'vi'
-                    ? 'Trang phục của bạn được lưu tự động và có thể đổi lại bất cứ lúc nào trên thanh HUD.'
-                    : 'Your look saves automatically and can be updated anytime from the top HUD.'}
+                    ? 'Trang phục của bạn được lưu tự động và có thể đổi lại bất cứ lúc nào trong nút Menu góc trên.'
+                    : 'Your look saves automatically and can be updated anytime from the top-right Menu button.'}
                 </span>
               </div>
             </div>
@@ -548,15 +568,15 @@ export function CharacterCustomizerModal({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#3B3630] bg-[#181715] px-4 py-3 sm:px-5">
+        <div className="flex items-center justify-between gap-2 border-t-2 border-[var(--dom-border)] bg-[var(--dom-canvas)] px-4 py-3 sm:px-5">
           <button
             id="btn-customizer-reset"
             type="button"
             onClick={handleReset}
-            className="pixel-btn flex items-center gap-1.5 px-3 py-2 text-xs text-[#A89F91] sm:text-sm"
+            className="pixel-btn flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold text-[var(--dom-ink-muted)] sm:text-sm"
             title={locale === 'vi' ? 'Khôi phục trang phục trước đó' : 'Reset changes'}
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3.5 w-3.5 shrink-0" />
             <span>{locale === 'vi' ? 'Đặt lại' : 'Reset'}</span>
           </button>
 
@@ -567,10 +587,20 @@ export function CharacterCustomizerModal({
               soundEngine.playChime();
               onClose();
             }}
-            className="pixel-btn pixel-btn-primary flex items-center gap-2 px-5 py-2 text-sm font-bold sm:px-6"
+            className="dom-btn-shell shrink-0"
           >
-            <Check className="h-4 w-4 stroke-[2.5]" />
-            <span>{locale === 'vi' ? 'Xong / Vào triển lãm' : 'Done'}</span>
+            <span className="dom-btn-face dom-stamp-face font-pixel flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-bold sm:px-6">
+              <Check className="h-4 w-4 shrink-0 stroke-[2.5]" />
+              <span>
+                {locale === 'vi' ? (
+                  <>
+                    Xong<span className="hidden sm:inline"> / Vào triển lãm</span>
+                  </>
+                ) : (
+                  'Done'
+                )}
+              </span>
+            </span>
           </button>
         </div>
       </div>

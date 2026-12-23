@@ -88,11 +88,11 @@ export function DialogBox({ dialog, locale, onClose }: DialogBoxProps) {
       role="dialog"
       aria-live="polite"
     >
-      <div className="pixel-panel relative p-4 sm:p-5">
+      <div className="animate-dom-sheet relative rounded-2xl border-[3px] border-[var(--dom-border-strong)] bg-[var(--dom-surface)] p-4 text-[var(--dom-ink)] shadow-[0_12px_32px_rgba(41,18,9,0.45),0_4px_0_var(--dom-hard-shadow)] sm:p-5">
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-3 top-3 text-[#A89F91] hover:text-[#FFCF3D]"
+          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dom-ink-muted)] transition hover:bg-[var(--dom-surface-elevated)] hover:text-[var(--dom-accent-strong)]"
           aria-label="Close dialog"
         >
           <X className="h-4 w-4" />
@@ -101,32 +101,36 @@ export function DialogBox({ dialog, locale, onClose }: DialogBoxProps) {
         <div className="flex items-start gap-3.5">
           {/* Pixel Avatar Portrait */}
           <div
-            className="flex h-12 w-12 shrink-0 flex-col items-center justify-center border-2 border-[#3B3630] bg-[#131211] sm:h-14 sm:w-14"
+            className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl border-2 border-[var(--dom-border)] bg-[var(--dom-canvas)] sm:h-14 sm:w-14"
             aria-hidden="true"
           >
-            <div className="h-4 w-4" style={{ backgroundColor: badge.bg }} />
-            <span className="font-pixel mt-1 text-[10px] text-[#A89F91]">{badge.label}</span>
+            <div className="h-4 w-4 rounded-sm" style={{ backgroundColor: badge.bg }} />
+            <span className="font-pixel mt-1 text-[10px] font-bold text-[var(--dom-ink-muted)]">
+              {badge.label}
+            </span>
           </div>
 
-          <div className="min-w-0 flex-1 pr-4">
+          <div className="min-w-0 flex-1 pr-6">
             <div className="mb-1 flex items-center gap-2">
-              <span className="font-pixel text-sm font-bold text-[#FFCF3D] sm:text-base">
+              <span className="font-pixel text-sm font-bold text-[var(--dom-accent-strong)] sm:text-base">
                 {dialog.speaker[locale]}
               </span>
-              <span className="font-mono-code text-[10px] text-[#A89F91]">
+              <span className="font-mono-code text-[11px] text-[var(--dom-ink-muted)]">
                 {lineIndex + 1}/{dialog.lines.length}
               </span>
             </div>
 
             <p
               onClick={advance}
-              className="min-h-[3.2rem] cursor-pointer text-sm leading-relaxed text-[#F5EFE6] sm:text-base"
+              className="min-h-[3.2rem] cursor-pointer text-sm leading-relaxed text-[var(--dom-ink)] sm:text-base"
             >
               {currentText.slice(0, visibleChars)}
-              {isTyping && <span className="ml-0.5 inline-block h-3.5 w-1.5 bg-[#FFCF3D]" />}
+              {isTyping && (
+                <span className="ml-0.5 inline-block h-3.5 w-1.5 bg-[var(--dom-accent-strong)]" />
+              )}
             </p>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 py-1">
               {dialog.actionButton ? (
                 <button
                   type="button"
@@ -134,9 +138,11 @@ export function DialogBox({ dialog, locale, onClose }: DialogBoxProps) {
                     dialog.actionButton?.onClick();
                     onClose();
                   }}
-                  className="pixel-btn pixel-btn-primary px-3 py-1.5 text-xs font-bold sm:text-sm"
+                  className="dom-btn-shell min-h-[40px]"
                 >
-                  {dialog.actionButton.label[locale]}
+                  <span className="dom-btn-face dom-stamp-face font-pixel rounded-xl px-3.5 py-1.5 text-xs font-bold sm:text-sm">
+                    {dialog.actionButton.label[locale]}
+                  </span>
                 </button>
               ) : (
                 <span />
@@ -145,7 +151,7 @@ export function DialogBox({ dialog, locale, onClose }: DialogBoxProps) {
               <button
                 type="button"
                 onClick={advance}
-                className="pixel-btn flex items-center gap-1 px-3 py-1.5 text-xs sm:text-sm"
+                className="pixel-btn flex min-h-[40px] items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs font-semibold sm:text-sm"
               >
                 <span>
                   {isTyping

@@ -40,12 +40,14 @@ export function MobileControls({
             id="btn-context-interact"
             type="button"
             onClick={onInteract}
-            className="pixel-btn pixel-btn-primary pointer-events-auto flex items-center gap-2 px-4 py-2.5 text-sm font-bold sm:text-base"
+            className="dom-btn-shell pointer-events-auto min-h-[46px]"
           >
-            <Hand className="h-4 w-4" />
-            <span>{nearby.label[locale]}</span>
-            <span className="font-mono-code hidden border border-[#131211]/40 px-1.5 py-0.5 text-[10px] sm:inline">
-              E
+            <span className="dom-btn-face dom-stamp-face font-pixel flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold sm:text-base">
+              <Hand className="h-4 w-4" />
+              <span>{nearby.label[locale]}</span>
+              <span className="font-mono-code hidden rounded border border-[#5C240C]/35 px-1.5 py-0.5 text-[10px] sm:inline">
+                E
+              </span>
             </span>
           </button>
         </div>
@@ -60,7 +62,7 @@ export function MobileControls({
             <button
               type="button"
               aria-label="Move Up"
-              className="pixel-btn flex h-12 w-12 items-center justify-center bg-[#1C1B19]/90"
+              className="pixel-btn flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--dom-surface)]/92"
               {...bindHold('up')}
             >
               <ArrowUp className="h-5 w-5" />
@@ -69,18 +71,18 @@ export function MobileControls({
             <button
               type="button"
               aria-label="Move Left"
-              className="pixel-btn flex h-12 w-12 items-center justify-center bg-[#1C1B19]/90"
+              className="pixel-btn flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--dom-surface)]/92"
               {...bindHold('left')}
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
-            <div className="flex h-12 w-12 items-center justify-center border-2 border-[#3B3630] bg-[#131211]/80">
-              <div className="h-2.5 w-2.5 bg-[#3B3630]" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-[var(--dom-border)] bg-[var(--dom-canvas)]/85">
+              <div className="h-2.5 w-2.5 rounded-sm bg-[var(--dom-border)]" />
             </div>
             <button
               type="button"
               aria-label="Move Right"
-              className="pixel-btn flex h-12 w-12 items-center justify-center bg-[#1C1B19]/90"
+              className="pixel-btn flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--dom-surface)]/92"
               {...bindHold('right')}
             >
               <ArrowRight className="h-5 w-5" />
@@ -89,7 +91,7 @@ export function MobileControls({
             <button
               type="button"
               aria-label="Move Down"
-              className="pixel-btn flex h-12 w-12 items-center justify-center bg-[#1C1B19]/90"
+              className="pixel-btn flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--dom-surface)]/92"
               {...bindHold('down')}
             >
               <ArrowDown className="h-5 w-5" />
@@ -102,8 +104,10 @@ export function MobileControls({
             <button
               type="button"
               onClick={onToggleRun}
-              className={`pixel-btn flex h-12 w-12 flex-col items-center justify-center text-[10px] font-bold ${
-                isRunning ? 'border-[#FFCF3D] bg-[#FFCF3D]/20 text-[#FFCF3D]' : 'bg-[#1C1B19]/90'
+              className={`pixel-btn flex h-12 w-12 flex-col items-center justify-center rounded-xl text-[10px] font-bold ${
+                isRunning
+                  ? 'pixel-btn-primary'
+                  : 'bg-[var(--dom-surface)]/92'
               }`}
               aria-label="Toggle Run"
             >
@@ -115,8 +119,8 @@ export function MobileControls({
               type="button"
               onClick={onInteract}
               disabled={!nearby}
-              className={`pixel-btn flex h-16 w-16 flex-col items-center justify-center text-sm font-bold ${
-                nearby ? 'pixel-btn-primary' : 'opacity-45'
+              className={`pixel-btn flex h-16 w-16 flex-col items-center justify-center rounded-2xl text-sm font-bold ${
+                nearby ? 'pixel-btn-primary' : 'bg-[var(--dom-surface)]/85 opacity-55'
               }`}
               aria-label="Interact"
             >

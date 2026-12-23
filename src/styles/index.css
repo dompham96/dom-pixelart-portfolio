@@ -84,12 +84,12 @@ body,
 }
 
 .font-pixel {
-  font-family: 'Pixelify Sans', monospace;
+  font-family: 'Pixelify Sans', 'Be Vietnam Pro', system-ui, sans-serif;
   letter-spacing: 0.02em;
 }
 
 .font-mono-code {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Be Vietnam Pro', system-ui, sans-serif;
 }
 
 .pixelated {
@@ -108,7 +108,7 @@ body,
 }
 
 .pixel-btn {
-  font-family: 'Pixelify Sans', monospace;
+  font-family: 'Pixelify Sans', 'Be Vietnam Pro', system-ui, sans-serif;
   border: 2px solid var(--dom-border);
   background-color: var(--dom-surface-elevated);
   color: var(--dom-ink);
