@@ -134,27 +134,14 @@ export function GameView({
 
   return (
     <div
-      className={`relative h-dvh w-full overflow-hidden bg-[#131211] pt-12 ${
+      className={`relative h-dvh w-full overflow-hidden bg-[#291209] ${
         active ? 'block' : 'hidden'
       }`}
       aria-hidden={!active}
     >
-      {/* Subtle top-left zone & controls helper pill on desktop */}
-      <div className="pointer-events-none fixed left-3 top-14 z-10 hidden border border-[#3B3630] bg-[#131211]/85 px-2.5 py-1 text-[11px] text-[#A89F91] sm:block">
-        <span className="font-pixel text-[#FFCF3D]">{zoneTitle}</span>
-        <span className="mx-1.5 text-[#3B3630]">|</span>
-        <span>
-          {locale === 'vi'
-            ? 'WASD / Mũi tên • Giữ Shift để chạy • Click tranh & NPC'
-            : 'WASD / Arrows • Hold Shift to run • Click art & NPC'}
-        </span>
-      </div>
-
-      {/* Compact mobile zone & tip */}
-      <div className="pointer-events-none fixed left-1/2 top-16 z-10 -translate-x-1/2 whitespace-nowrap border border-[#3B3630] bg-[#131211]/85 px-2.5 py-1 text-[11px] text-[#A89F91] sm:hidden">
-        <span className="font-pixel text-[#FFCF3D]">{zoneTitle}</span>
-        <span className="mx-1 text-[#3B3630]">•</span>
-        <span>{locale === 'vi' ? 'Chạm sàn để đi' : 'Tap to walk'}</span>
+      {/* Minimal top-left zone pill (HUD <= 10%, Zero-Tutorial immersion) */}
+      <div className="pointer-events-none fixed left-3 top-3 z-10 rounded-lg border-2 border-[#7A3E24] bg-[#3A1B0E]/88 px-3 py-1.5 text-xs text-[#D9B69E] shadow-[0_3px_0_#291209] backdrop-blur-[2px] sm:left-4 sm:top-4">
+        <span className="font-pixel font-bold text-[#FBB871]">{zoneTitle}</span>
       </div>
 
       <canvas

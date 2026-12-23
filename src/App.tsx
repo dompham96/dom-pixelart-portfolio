@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   ArtworkCollection,
   CharacterAppearance,
@@ -15,7 +15,9 @@ import {
 import { soundEngine } from './audio/SoundEngine';
 import { evaluateTimeOfDay, TIME_MODE_ORDER, type TimeOfDayState } from './game/engine/TimeOfDay';
 import { TitleScreen } from './components/TitleScreen';
-import { TopHud, type AppMode } from './components/TopHud';
+import { LoadingScreen } from './components/LoadingScreen';
+import type { AppMode } from './components/TopHud';
+import { FloatingMenuButton, GameMenuPopup } from './components/GameMenuPopup';
 import { GameView } from './components/GameView';
 import { QuickGallery } from './components/QuickGallery';
 import { ArtworkLightbox } from './components/ArtworkLightbox';
@@ -26,6 +28,7 @@ import type { InteractionEvent } from './game/engine/GameEngine';
 
 type OverlayState =
   | { kind: 'none' }
+  | { kind: 'menu' }
   | { kind: 'artwork'; collection: ArtworkCollection }
   | { kind: 'merch'; highlightId?: string }
   | { kind: 'about' }
@@ -35,6 +38,9 @@ type OverlayState =
 export function App() {
   const [mode, setMode] = useState<AppMode>('title');
   const [hasStartedGame, setHasStartedGame] = useState(false);
+  const [isLoadingGame, setIsLoadingGame] = useState(false);
+  const loadingTimerRef = useRef<number | null>(null);
+
   const [locale, setLocale] = useState<Locale>('vi');
   const [seasonId, setSeasonId] = useState<SeasonId>(DEFAULT_ACTIVE_SEASON);
   const [timeMode, setTimeMode] = useState<TimeOfDayMode>('auto');
@@ -50,6 +56,14 @@ export function App() {
   const [activeDialog, setActiveDialog] = useState<ActiveDialog | null>(null);
 
   const currentSeason = seasons[seasonId];
+
+  useEffect(() => {
+    return () => {
+      if (loadingTimerRef.current !== null) {
+        window.clearTimeout(loadingTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleChangeAppearance = useCallback((next: CharacterAppearance) => {
     setPlayerAppearance(next);
@@ -97,112 +111,110 @@ export function App() {
     } else {
       soundEngine.playChime();
     }
-    switchMode('game');
+
+    // Mount GameView immediately behind the brief Game-Style Xpider Loading Screen
+    // on first entry; subsequent returns from Welcome resume instantly at saved spot.
+    if (!hasStartedGame) {
+      setHasStartedGame(true);
+      setMode('game');
+      setIsLoadingGame(true);
+      if (loadingTimerRef.current !== null) window.clearTimeout(loadingTimerRef.current);
+      loadingTimerRef.current = window.setTimeout(() => {
+        setIsLoadingGame(false);
+        loadingTimerRef.current = null;
+      }, 1050);
+    } else {
+      switchMode('game');
+    }
   };
 
-  const handleOpenGallery = () => {
+  const handleToggleMenu = () => {
+    setActiveDialog(null);
+    setOverlay((prev) => (prev.kind === 'menu' ? { kind: 'none' } : { kind: 'menu' }));
     soundEngine.playChime();
-    switchMode('gallery');
   };
 
-  const handleGameInteract = useCallback((event: InteractionEvent) => {
-    if (event.kind === 'npc') {
-      const { npc, dialogue } = event;
-      let actionButton: ActiveDialog['actionButton'] | undefined;
-      if (npc.actionButton) {
-        const btn = npc.actionButton;
-        actionButton = {
-          label: btn.label,
-          onClick: () => {
-            if (btn.actionType === 'about') setOverlay({ kind: 'about' });
-            else if (btn.actionType === 'merch') setOverlay({ kind: 'merch' });
-            else if (btn.actionType === 'contact') setOverlay({ kind: 'contact' });
-            else if (btn.actionType === 'gallery') switchMode('gallery');
-            else if (btn.actionType === 'artwork' && btn.collectionId) {
-              const col = getCollectionById(btn.collectionId);
-              if (col) setOverlay({ kind: 'artwork', collection: col });
-            }
-          },
-        };
-      }
-      setActiveDialog({
-        speaker: npc.name,
-        portrait: npc.spriteKey,
-        lines: dialogue,
-        actionButton,
-      });
-      return;
-    }
-
-    const action = event.prop.action;
-    if (!action) return;
-
-    switch (action.type) {
-      case 'artwork': {
-        const col = getCollectionById(action.collectionId);
-        if (col) setOverlay({ kind: 'artwork', collection: col });
-        break;
-      }
-      case 'merch':
-        setOverlay({ kind: 'merch' });
-        break;
-      case 'about':
-        setOverlay({ kind: 'about' });
-        break;
-      case 'contact':
-        setOverlay({ kind: 'contact' });
-        break;
-      case 'gallery':
-        switchMode('gallery');
-        break;
-      case 'dialog':
+  const handleGameInteract = useCallback(
+    (event: InteractionEvent) => {
+      if (event.kind === 'npc') {
+        const { npc, dialogue } = event;
+        let actionButton: ActiveDialog['actionButton'] | undefined;
+        if (npc.actionButton) {
+          const btn = npc.actionButton;
+          actionButton = {
+            label: btn.label,
+            onClick: () => {
+              if (btn.actionType === 'about') setOverlay({ kind: 'about' });
+              else if (btn.actionType === 'merch') setOverlay({ kind: 'merch' });
+              else if (btn.actionType === 'contact') setOverlay({ kind: 'contact' });
+              else if (btn.actionType === 'gallery') switchMode('gallery');
+              else if (btn.actionType === 'artwork' && btn.collectionId) {
+                const col = getCollectionById(btn.collectionId);
+                if (col) setOverlay({ kind: 'artwork', collection: col });
+              }
+            },
+          };
+        }
         setActiveDialog({
-          speaker: action.speaker,
-          portrait: action.portrait,
-          lines: action.lines,
+          speaker: npc.name,
+          portrait: npc.spriteKey,
+          lines: dialogue,
+          actionButton,
         });
-        break;
-    }
-  }, [switchMode]);
+        return;
+      }
 
-  const isGamePaused = mode !== 'game' || overlay.kind !== 'none' || activeDialog !== null;
+      const action = event.prop.action;
+      if (!action) return;
+
+      switch (action.type) {
+        case 'artwork': {
+          const col = getCollectionById(action.collectionId);
+          if (col) setOverlay({ kind: 'artwork', collection: col });
+          break;
+        }
+        case 'merch':
+          setOverlay({ kind: 'merch' });
+          break;
+        case 'about':
+          setOverlay({ kind: 'about' });
+          break;
+        case 'contact':
+          setOverlay({ kind: 'contact' });
+          break;
+        case 'gallery':
+          switchMode('gallery');
+          break;
+        case 'dialog':
+          setActiveDialog({
+            speaker: action.speaker,
+            portrait: action.portrait,
+            lines: action.lines,
+          });
+          break;
+      }
+    },
+    [switchMode]
+  );
+
+  const isGamePaused =
+    mode !== 'game' || isLoadingGame || overlay.kind !== 'none' || activeDialog !== null;
 
   return (
-    <div className="min-h-dvh w-full bg-[#131211] text-[#F5EFE6]">
-      {mode === 'title' && (
-        <TitleScreen
+    <div className="min-h-dvh w-full bg-[#3A1B0E] text-[#FFEAD8]">
+      {/* Welcome Page (Animated 1x Artwork + Single Start Button) */}
+      {mode === 'title' && <TitleScreen locale={locale} onStartGame={handleStartGame} />}
+
+      {/* Single Floating Menu Icon (Hides entire menu per Dom UI & UX Bible v2.0) */}
+      {mode !== 'title' && !isLoadingGame && (
+        <FloatingMenuButton
           locale={locale}
-          season={currentSeason}
-          playerAppearance={playerAppearance}
-          onStartGame={handleStartGame}
-          onOpenGallery={handleOpenGallery}
-          onOpenCustomizer={() => setOverlay({ kind: 'customizer' })}
-          onRandomizeAppearance={handleRandomizeAppearance}
+          isOpen={overlay.kind === 'menu'}
+          onClick={handleToggleMenu}
         />
       )}
 
-      {mode !== 'title' && (
-        <TopHud
-          mode={mode}
-          locale={locale}
-          season={currentSeason}
-          timeState={timeState}
-          audioEnabled={audioEnabled}
-          showDpad={showDpad}
-          onChangeMode={switchMode}
-          onOpenCustomizer={() => setOverlay({ kind: 'customizer' })}
-          onOpenMerch={() => setOverlay({ kind: 'merch' })}
-          onOpenAbout={() => setOverlay({ kind: 'about' })}
-          onOpenContact={() => setOverlay({ kind: 'contact' })}
-          onToggleLocale={handleToggleLocale}
-          onToggleAudio={handleToggleAudio}
-          onToggleDpad={() => setShowDpad((v) => !v)}
-          onChangeSeason={handleChangeSeason}
-          onCycleTimeMode={handleCycleTimeMode}
-        />
-      )}
-
-      {/* Keep GameView mounted once started so switching to Gallery or Title preserves minigame progress */}
+      {/* Keep GameView mounted once started so switching to Gallery or Welcome preserves minigame progress */}
       {hasStartedGame && (
         <GameView
           locale={locale}
@@ -217,6 +229,7 @@ export function App() {
         />
       )}
 
+      {/* Dom Gallery View */}
       {mode === 'gallery' && (
         <QuickGallery
           locale={locale}
@@ -224,6 +237,9 @@ export function App() {
           onSwitchToGame={() => switchMode('game')}
         />
       )}
+
+      {/* Game-Style Loading Screen (Xpider WebP) */}
+      {isLoadingGame && <LoadingScreen locale={locale} />}
 
       {/* RPG Dialog Box */}
       {activeDialog && (
@@ -234,7 +250,34 @@ export function App() {
         />
       )}
 
-      {/* Modals */}
+      {/* 1-Layer Popup Menu (Character Customizer + Toy Toggles + 4 Animated PixelFoil Banners) */}
+      {overlay.kind === 'menu' && (
+        <GameMenuPopup
+          mode={mode}
+          locale={locale}
+          season={currentSeason}
+          timeState={timeState}
+          audioEnabled={audioEnabled}
+          showDpad={showDpad}
+          playerAppearance={playerAppearance}
+          onClose={() => setOverlay({ kind: 'none' })}
+          onOpenCustomizer={() => setOverlay({ kind: 'customizer' })}
+          onRandomizeAppearance={handleRandomizeAppearance}
+          onOpenAbout={() => setOverlay({ kind: 'about' })}
+          onOpenGallery={() => switchMode('gallery')}
+          onOpenShop={() => setOverlay({ kind: 'merch' })}
+          onOpenContact={() => setOverlay({ kind: 'contact' })}
+          onReturnToGame={() => switchMode('game')}
+          onReturnToWelcome={() => switchMode('title')}
+          onToggleLocale={handleToggleLocale}
+          onToggleAudio={handleToggleAudio}
+          onToggleDpad={() => setShowDpad((v) => !v)}
+          onChangeSeason={handleChangeSeason}
+          onCycleTimeMode={handleCycleTimeMode}
+        />
+      )}
+
+      {/* 1-Layer Modals */}
       {overlay.kind === 'customizer' && (
         <CharacterCustomizerModal
           locale={locale}

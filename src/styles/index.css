@@ -1,15 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  --bg-obsidian: #131211;
-  --bg-gallery: #1c1b19;
-  --bg-elevated: #252320;
-  --accent-gold: #ffcf3d;
-  --accent-gold-dim: #cfa025;
-  --accent-amber: #e88d4f;
-  --ink-primary: #f5efe6;
-  --ink-muted: #a89f91;
-  --border-pixel: #3b3630;
+  /* #02 Caramel Macchiato (Dark) — Dom Color Palette Library v1.0 */
+  --dom-canvas: #3a1b0e;
+  --dom-canvas-deep: #291209;
+  --dom-surface: #4d2413;
+  --dom-surface-elevated: #5f2d18;
+  --dom-paper: #fff3e6;
+  --dom-ink: #ffead8;
+  --dom-ink-muted: #d9b69e;
+  --dom-ink-dark: #5c240c;
+  --dom-accent: #fbb871;
+  --dom-highlight: #eb9c5c;
+  --dom-terracotta: #bf5c30;
+  --dom-border: #7a3e24;
+
+  /* Legacy semantic aliases harmonized to #02 Caramel Macchiato */
+  --bg-obsidian: var(--dom-canvas);
+  --bg-gallery: var(--dom-surface);
+  --bg-elevated: var(--dom-surface-elevated);
+  --accent-gold: var(--dom-accent);
+  --accent-gold-dim: var(--dom-highlight);
+  --accent-amber: var(--dom-terracotta);
+  --ink-primary: var(--dom-ink);
+  --ink-muted: var(--dom-ink-muted);
+  --border-pixel: var(--dom-border);
 }
 
 * {
@@ -23,8 +38,8 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
-  background-color: var(--bg-obsidian);
-  color: var(--ink-primary);
+  background-color: var(--dom-canvas);
+  color: var(--dom-ink);
   font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
   overflow-x: hidden;
 }
@@ -43,67 +58,207 @@ body,
   image-rendering: crisp-edges;
 }
 
-/* Tactile pixel-bevel museum UI surface */
+/* Tactile warm-cacao handcrafted UI surface (Anti-Industrial) */
 .pixel-panel {
-  background-color: var(--bg-gallery);
-  border: 2px solid var(--border-pixel);
+  background-color: var(--dom-surface);
+  border: 2px solid var(--dom-border);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.05),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
-    0 8px 24px rgba(0, 0, 0, 0.55);
+    inset 0 2px 0 rgba(255, 234, 216, 0.09),
+    inset 0 -3px 0 rgba(41, 18, 9, 0.55),
+    0 12px 32px rgba(32, 14, 7, 0.6);
 }
 
 .pixel-btn {
   font-family: 'Pixelify Sans', monospace;
-  border: 2px solid var(--border-pixel);
-  background-color: var(--bg-elevated);
-  color: var(--ink-primary);
+  border: 2px solid var(--dom-border);
+  background-color: var(--dom-surface-elevated);
+  color: var(--dom-ink);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.08),
-    inset 0 -3px 0 rgba(0, 0, 0, 0.45),
-    0 3px 0 #0a0908;
-  transition: transform 90ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    inset 0 2px 0 rgba(255, 234, 216, 0.12),
+    inset 0 -3px 0 rgba(41, 18, 9, 0.5),
+    0 3px 0 #291209;
+  transition:
+    transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
   cursor: pointer;
   user-select: none;
 }
 
 .pixel-btn:hover {
-  border-color: var(--accent-gold);
-  color: var(--accent-gold);
+  border-color: var(--dom-accent);
+  color: var(--dom-accent);
   transform: translateY(-1px);
 }
 
 .pixel-btn:active {
-  transform: translateY(2px);
+  transform: translateY(2px) scale(0.97);
   box-shadow:
-    inset 0 2px 0 rgba(0, 0, 0, 0.3),
-    0 1px 0 #0a0908;
+    inset 0 2px 0 rgba(41, 18, 9, 0.35),
+    0 1px 0 #291209;
 }
 
 .pixel-btn-primary {
-  background-color: var(--accent-gold);
-  border-color: #ffe285;
-  color: #131211;
+  background-color: var(--dom-accent);
+  border-color: #ffdfba;
+  color: var(--dom-ink-dark);
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -3px 0 #b88816,
-    0 4px 0 #0a0908;
+    inset 0 -3px 0 #bf5c30,
+    0 4px 0 #291209;
 }
 
 .pixel-btn-primary:hover {
-  background-color: #ffd961;
-  border-color: #fff2bd;
-  color: #131211;
+  background-color: #ffc98b;
+  border-color: #fff3e6;
+  color: var(--dom-ink-dark);
 }
 
-/* Subtle warm museum spotlight backdrop */
+/* Signature Button #1 — Ink Stamp (Đóng Dấu Mực) with Zero-Clip Hitbox */
+.dom-btn-shell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.dom-btn-face {
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.dom-btn-shell:hover .dom-btn-face {
+  transform: translateY(-2px) scale(1.03);
+}
+
+.dom-btn-shell:active .dom-btn-face {
+  transform: translateY(2px) scale(0.94);
+}
+
+.dom-stamp-face {
+  background-color: var(--dom-accent);
+  color: var(--dom-ink-dark);
+  border: 2px solid #5c240c;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 243, 230, 0.65),
+    inset 0 -3px 0 #c96e38,
+    0 4px 0 #291209;
+}
+
+.dom-btn-shell:active .dom-stamp-face {
+  box-shadow:
+    inset 0 2px 0 rgba(92, 36, 12, 0.25),
+    0 1px 0 #291209,
+    0 0 0 4px rgba(251, 184, 113, 0.22);
+}
+
+/* Signature Button #2 — Toy Toggle (Công Tắc Đồ Chơi) */
+.dom-toy-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 9999px;
+  border: 2px solid var(--dom-border);
+  background-color: var(--dom-canvas);
+  color: var(--dom-ink);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 234, 216, 0.06),
+    0 3px 0 #291209;
+  transition:
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 150ms ease,
+    background-color 150ms ease;
+  cursor: pointer;
+}
+
+.dom-toy-toggle:hover {
+  border-color: var(--dom-accent);
+  transform: translateY(-1px);
+}
+
+.dom-toy-toggle:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+.dom-toy-track {
+  position: relative;
+  width: 30px;
+  height: 16px;
+  border-radius: 9999px;
+  background-color: #291209;
+  border: 1.5px solid var(--dom-border);
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.dom-toy-track[data-on="true"] {
+  background-color: var(--dom-terracotta);
+  border-color: var(--dom-accent);
+}
+
+.dom-toy-thumb {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background-color: var(--dom-paper);
+  box-shadow: 0 1px 0 #291209;
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dom-toy-track[data-on="true"] .dom-toy-thumb {
+  transform: translateX(14px);
+  background-color: #ffead8;
+}
+
+/* Seam #3 — Crisp Pixel Art Bayer Dithering Divider */
+.dom-bayer-seam {
+  height: 8px;
+  width: 100%;
+  image-rendering: pixelated;
+  background-image:
+    linear-gradient(45deg, rgba(251, 184, 113, 0.35) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(251, 184, 113, 0.35) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(251, 184, 113, 0.16) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(251, 184, 113, 0.16) 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+}
+
+/* Warm Caramel Macchiato museum backdrop */
 .museum-backdrop {
   background:
-    radial-gradient(circle at 50% 15%, rgba(255, 207, 61, 0.09) 0%, rgba(232, 141, 79, 0.03) 35%, rgba(19, 18, 17, 0) 68%),
-    linear-gradient(180deg, #161513 0%, #131211 100%);
+    radial-gradient(circle at 50% 14%, rgba(251, 184, 113, 0.14) 0%, rgba(191, 92, 48, 0.06) 36%, rgba(58, 27, 14, 0) 68%),
+    linear-gradient(180deg, #432011 0%, #3a1b0e 100%);
 }
 
-/* Blink animation for "PRESS START" */
+/* Popup / Bottom-Sheet entry animation */
+@keyframes dom-sheet-up {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-dom-sheet {
+  animation: dom-sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @keyframes pixel-blink {
   0%, 55% { opacity: 1; }
   65%, 100% { opacity: 0.35; }
@@ -120,21 +275,6 @@ body,
 
 .animate-float-slow {
   animation: float-slow 3.2s ease-in-out infinite;
-}
-
-/* Crisp layered pixel extrusion for game title/loading screen typography */
-.game-title-logo {
-  text-shadow:
-    0 3px 0 #26221d,
-    0 6px 0 #0a0908,
-    0 12px 28px rgba(0, 0, 0, 0.85),
-    0 0 36px rgba(255, 207, 61, 0.22);
-}
-
-.game-title-sub {
-  text-shadow:
-    0 2px 0 #0a0908,
-    0 4px 16px rgba(0, 0, 0, 0.9);
 }
 
 /* Interactive Artbook page-turn transitions */
@@ -170,14 +310,14 @@ body,
 
 .book-page-left {
   background:
-    linear-gradient(90deg, rgba(19, 18, 17, 0.14) 0%, transparent 10%, transparent 86%, rgba(8, 7, 6, 0.45) 100%),
-    #1f1c18;
+    linear-gradient(90deg, rgba(41, 18, 9, 0.16) 0%, transparent 10%, transparent 86%, rgba(32, 14, 7, 0.45) 100%),
+    #462011;
 }
 
 .book-page-right {
   background:
-    linear-gradient(90deg, rgba(8, 7, 6, 0.45) 0%, transparent 14%, transparent 90%, rgba(19, 18, 17, 0.14) 100%),
-    #211e1a;
+    linear-gradient(90deg, rgba(32, 14, 7, 0.45) 0%, transparent 14%, transparent 90%, rgba(41, 18, 9, 0.16) 100%),
+    #4d2413;
 }
 
 @keyframes map-beacon {
@@ -195,17 +335,35 @@ body,
   animation: map-beacon 2.4s ease-in-out infinite;
 }
 
-/* Custom dark scrollbar */
+/* Custom warm cacao scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #131211;
+  background: #291209;
 }
 ::-webkit-scrollbar-thumb {
-  background: #3b3630;
+  background: #7a3e24;
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #ffcf3d;
+  background: #fbb871;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-pixel-blink,
+  .animate-map-beacon,
+  .animate-dom-sheet,
+  .animate-book-next,
+  .animate-book-prev {
+    animation: none !important;
+  }
+  .dom-btn-face,
+  .pixel-btn,
+  .dom-toy-toggle,
+  .dom-toy-thumb {
+    transition: none !important;
+  }
 }
