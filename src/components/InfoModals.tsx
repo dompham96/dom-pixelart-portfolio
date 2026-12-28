@@ -165,7 +165,7 @@ export function ShopItemModal({
                 className="pixel-btn flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold sm:text-sm"
               >
                 <BookOpen className="h-4 w-4" />
-                <span>{locale === 'vi' ? 'Xem bộ tranh' : 'View Artbook'}</span>
+                <span>{locale === 'vi' ? 'Xem dự án' : 'View Project'}</span>
               </button>
             )}
 

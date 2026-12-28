@@ -22,9 +22,21 @@ import { ArtworkLightbox } from './components/ArtworkLightbox';
 import { DialogBox, type ActiveDialog } from './components/DialogBox';
 import { AboutModal, ContactModal, ShopItemModal } from './components/InfoModals';
 import { CharacterCustomizerModal } from './components/CharacterCustomizerModal';
+import {
+  PixelDitherPageCurtain,
+  type PageTransitionRequest,
+  type StageOrigin,
+} from './components/PixelDitherStage';
 import type { InteractionEvent } from './game/engine/GameEngine';
 
 const THEME_STORAGE_KEY = 'dom-portfolio-theme';
+
+const MODE_CURTAIN_COLOR: Record<AppMode, string> = {
+  title: '#291209',
+  game: '#291209',
+  gallery: '#4B2C1B',
+  shop: '#1E3148',
+};
 
 function loadInitialTheme(): UiTheme {
   if (typeof window === 'undefined') return 'light';
@@ -52,6 +64,14 @@ export function App() {
   const [isLoadingGame, setIsLoadingGame] = useState(false);
   const [shopInitialItemId, setShopInitialItemId] = useState<string | undefined>(undefined);
   const loadingTimerRef = useRef<number | null>(null);
+  const transitionIdRef = useRef(1);
+  // Subtle Bayer 4x4 Dither Reveal right when the Welcome Page first opens!
+  const [pageTransition, setPageTransition] = useState<PageTransitionRequest | null>({
+    id: 1,
+    kind: 'reveal',
+    color: '#291209',
+    origin: { x: 0.5, y: 0.5 },
+  });
 
   const [theme, setTheme] = useState<UiTheme>(() => loadInitialTheme());
   const [locale, setLocale] = useState<Locale>('vi');
@@ -97,13 +117,38 @@ export function App() {
     saveVisitorAppearance(next);
   }, []);
 
-  const switchMode = useCallback((next: AppMode, itemId?: string) => {
-    setActiveDialog(null);
-    setOverlay({ kind: 'none' });
-    if (next === 'game') setHasStartedGame(true);
-    if (next === 'shop') setShopInitialItemId(itemId);
-    setMode(next);
-  }, []);
+  const triggerPageDither = useCallback(
+    (color: string, origin: StageOrigin, onMidpoint: () => void) => {
+      transitionIdRef.current += 1;
+      setPageTransition({
+        id: transitionIdRef.current,
+        kind: 'cover_and_reveal',
+        color,
+        origin,
+        onMidpoint,
+      });
+    },
+    []
+  );
+
+  const switchMode = useCallback(
+    (next: AppMode, itemId?: string, origin: StageOrigin = { x: 0.5, y: 0.5 }) => {
+      setActiveDialog(null);
+      setOverlay({ kind: 'none' });
+
+      if (next === mode) {
+        if (next === 'shop' && itemId) setShopInitialItemId(itemId);
+        return;
+      }
+
+      triggerPageDither(MODE_CURTAIN_COLOR[next], origin, () => {
+        if (next === 'game') setHasStartedGame(true);
+        if (next === 'shop') setShopInitialItemId(itemId);
+        setMode(next);
+      });
+    },
+    [mode, triggerPageDither]
+  );
 
   const handleToggleLocale = () => setLocale((l) => (l === 'vi' ? 'en' : 'vi'));
 
@@ -125,7 +170,7 @@ export function App() {
     setTimeState(evaluateTimeOfDay(next));
   };
 
-  const handleStartGame = () => {
+  const handleStartGame = (origin: StageOrigin = { x: 0.5, y: 0.82 }) => {
     if (!audioEnabled && !userMutedAudio) {
       const enabled = soundEngine.enable();
       setAudioEnabled(enabled);
@@ -133,19 +178,23 @@ export function App() {
       soundEngine.playChime();
     }
 
-    // Mount GameView immediately behind the brief Game-Style Xpider Loading Screen
-    // on first entry; subsequent returns from Welcome resume instantly at saved spot.
+    // Dither out from the START button into Xpider Loading Screen (first entry)
+    // or directly back into the preserved RPG game spot (subsequent returns).
     if (!hasStartedGame) {
-      setHasStartedGame(true);
-      setMode('game');
-      setIsLoadingGame(true);
-      if (loadingTimerRef.current !== null) window.clearTimeout(loadingTimerRef.current);
-      loadingTimerRef.current = window.setTimeout(() => {
-        setIsLoadingGame(false);
-        loadingTimerRef.current = null;
-      }, 1050);
+      triggerPageDither('#291209', origin, () => {
+        setHasStartedGame(true);
+        setMode('game');
+        setIsLoadingGame(true);
+        if (loadingTimerRef.current !== null) window.clearTimeout(loadingTimerRef.current);
+        loadingTimerRef.current = window.setTimeout(() => {
+          triggerPageDither('#291209', { x: 0.5, y: 0.5 }, () => {
+            setIsLoadingGame(false);
+          });
+          loadingTimerRef.current = null;
+        }, 1050);
+      });
     } else {
-      switchMode('game');
+      switchMode('game', undefined, origin);
     }
   };
 
@@ -269,7 +318,7 @@ export function App() {
         <QuickGallery
           locale={locale}
           onSelectCollection={(collection) => setOverlay({ kind: 'artwork', collection })}
-          onSwitchToGame={() => switchMode('game')}
+          onSwitchToGame={() => switchMode('game', undefined, { x: 0.08, y: 0.06 })}
         />
       )}
 
@@ -279,7 +328,7 @@ export function App() {
           locale={locale}
           initialItemId={shopInitialItemId}
           onSelectItem={(item) => setOverlay({ kind: 'shop_item', item })}
-          onSwitchToGame={() => switchMode('game')}
+          onSwitchToGame={() => switchMode('game', undefined, { x: 0.08, y: 0.06 })}
         />
       )}
 
@@ -309,11 +358,11 @@ export function App() {
           onToggleTheme={handleToggleTheme}
           onOpenCustomizer={() => setOverlay({ kind: 'customizer' })}
           onOpenAbout={() => setOverlay({ kind: 'about' })}
-          onOpenGallery={() => switchMode('gallery')}
-          onOpenShop={() => switchMode('shop')}
+          onOpenGallery={() => switchMode('gallery', undefined, { x: 0.5, y: 0.44 })}
+          onOpenShop={() => switchMode('shop', undefined, { x: 0.5, y: 0.62 })}
           onOpenContact={() => setOverlay({ kind: 'contact' })}
-          onReturnToGame={() => switchMode('game')}
-          onReturnToWelcome={() => switchMode('title')}
+          onReturnToGame={() => switchMode('game', undefined, { x: 0.5, y: 0.2 })}
+          onReturnToWelcome={() => switchMode('title', undefined, { x: 0.5, y: 0.2 })}
           onToggleLocale={handleToggleLocale}
           onToggleAudio={handleToggleAudio}
           onToggleDpad={() => setShowDpad((v) => !v)}
@@ -362,6 +411,12 @@ export function App() {
       {overlay.kind === 'contact' && (
         <ContactModal locale={locale} onClose={() => setOverlay({ kind: 'none' })} />
       )}
+
+      {/* Global Bayer 4x4 Pixel Dithering Page Transition Curtain (Welcome + Sub-pages) */}
+      <PixelDitherPageCurtain
+        request={pageTransition}
+        onComplete={() => setPageTransition(null)}
+      />
     </div>
   );
 }

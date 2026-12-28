@@ -1,8 +1,9 @@
 import type { Locale } from '../types/content';
+import type { StageOrigin } from './PixelDitherStage';
 
 interface TitleScreenProps {
   locale: Locale;
-  onStartGame: () => void;
+  onStartGame: (origin?: StageOrigin) => void;
 }
 
 const BASE = import.meta.env.BASE_URL || '/';
@@ -16,6 +17,13 @@ const BASE = import.meta.env.BASE_URL || '/';
  *   space for a future info popup.
  */
 export function TitleScreen({ locale, onStartGame }: TitleScreenProps) {
+  const handleStartClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0.05, Math.min(0.95, (rect.left + rect.width / 2) / Math.max(1, window.innerWidth)));
+    const y = Math.max(0.05, Math.min(0.95, (rect.top + rect.height / 2) / Math.max(1, window.innerHeight)));
+    onStartGame({ x, y });
+  };
+
   return (
     <main className="relative flex min-h-dvh w-full flex-col items-center justify-end overflow-hidden bg-[#291209]">
       {/* Full-bleed crisp 1x animated Welcome Artwork */}
@@ -37,7 +45,7 @@ export function TitleScreen({ locale, onStartGame }: TitleScreenProps) {
         <button
           id="btn-start-game"
           type="button"
-          onClick={onStartGame}
+          onClick={handleStartClick}
           aria-label={locale === 'vi' ? 'Bắt đầu vào nhà Dom' : 'Start Game'}
           className="dom-btn-shell group relative min-h-[80px] min-w-[224px] p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBB871] sm:min-h-[100px] sm:min-w-[280px]"
         >

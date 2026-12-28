@@ -46,6 +46,14 @@ function rgbToHex(r: number, g: number, b: number): string {
   );
 }
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia) &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 /**
  * Computes a harmonious backdrop & high-contrast typography palette from an artwork's
  * explicit `backdropColor` or falls back to a warm muted tone derived from `accentColor`.
@@ -57,7 +65,6 @@ export function resolveStagePalette(
   let bg = backdropColor;
   if (!bg) {
     const [ar, ag, ab] = parseHex(accentColor);
-    // Mix accent into warm deep cacao (#261612) so pixel art glows cleanly without neon fatigue
     bg = rgbToHex(38 * 0.76 + ar * 0.24, 22 * 0.76 + ag * 0.24, 18 * 0.76 + ab * 0.24);
   }
 
@@ -104,17 +111,12 @@ export function PixelDitherBackdrop({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     const changed = color.toLowerCase() !== currentColorRef.current.toLowerCase();
     if (changed) {
       prevColorRef.current = currentColorRef.current;
       currentColorRef.current = color;
       originRef.current = origin;
-      startTimeRef.current = prefersReduced ? -durationMs : performance.now();
+      startTimeRef.current = prefersReducedMotion() ? -durationMs : performance.now();
     } else if (startTimeRef.current === 0) {
       prevColorRef.current = color;
       currentColorRef.current = color;
@@ -124,7 +126,6 @@ export function PixelDitherBackdrop({
     const drawFrame = (now: number) => {
       const vw = Math.max(1, window.innerWidth);
       const vh = Math.max(1, window.innerHeight);
-      // Cap internal cell grid slightly on ultra-high-res screens to keep 60fps rock-solid
       const effPixel = vw > 1600 ? pixelSize + 1 : pixelSize;
       const cw = Math.max(64, Math.ceil(vw / effPixel));
       const ch = Math.max(64, Math.ceil(vh / effPixel));
@@ -150,7 +151,6 @@ export function PixelDitherBackdrop({
       const img = ctx.createImageData(cw, ch);
       const data = img.data;
 
-      // Ease-out expansion like a calm pixel water droplet spreading outward
       const t = 1 - Math.pow(1 - rawT, 2.2);
       const ox = originRef.current.x * cw;
       const oy = originRef.current.y * ch;
@@ -206,13 +206,22 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img
+          .decode()
+          .then(() => resolve(img))
+          .catch(() => resolve(img));
+      } else {
+        resolve(img);
+      }
+    };
     img.onerror = () => resolve(null);
     img.src = src;
   });
 }
 
-function rasterizeUncropped(img: HTMLImageElement, W: number, H: number): Uint8ClampedArray {
+function rasterizeExactContain(img: HTMLImageElement, W: number, H: number): Uint8ClampedArray {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -233,9 +242,16 @@ function rasterizeUncropped(img: HTMLImageElement, W: number, H: number): Uint8C
 }
 
 /**
- * Frameless, uncropped Pixel Art stage with Bayer 4x4 Ordered Dithering transition.
- * Renders crisp Bayer dithering during the 900ms swap, then reveals the native <img>
- * so animated GIF/WebP artworks keep playing smoothly with zero cropping.
+ * Zero-Flicker, Frameless, Uncropped Pixel Art Stage with Bayer 4x4 Ordered Dithering.
+ *
+ * Key anti-flicker guarantees:
+ * 1. The underlying `<img>` stays visible showing the previous image until the
+ *    overlay `<canvas>` has decoded both images and painted frame 0 at the exact
+ *    container aspect ratio (eliminating layout jump and empty-frame flash).
+ * 2. Once frame 0 is painted on `<canvas>`, the underlying `<img>` swaps to the
+ *    new decoded `src` behind the opaque canvas.
+ * 3. When dithering reaches 100%, the canvas hides cleanly in one frame right over
+ *    the already-decoded `<img>` (so GIF/WebP animations keep playing with zero blink!).
  */
 export function PixelDitherArtwork({
   src,
@@ -248,56 +264,73 @@ export function PixelDitherArtwork({
   durationMs?: number;
   className?: string;
 }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const prevSrcRef = useRef<string>(src);
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  const committedSrcRef = useRef<string>(src);
+  const [displayedSrc, setDisplayedSrc] = useState<string>(src);
+  const [showOverlayCanvas, setShowOverlayCanvas] = useState(false);
 
   useEffect(() => {
-    const prevSrc = prevSrcRef.current;
-    prevSrcRef.current = src;
-
+    const prevSrc = committedSrcRef.current;
     if (!prevSrc || prevSrc === src) {
-      setIsTransitioning(false);
+      setDisplayedSrc(src);
+      setShowOverlayCanvas(false);
       return;
     }
 
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) {
-      setIsTransitioning(false);
+    if (prefersReducedMotion()) {
+      committedSrcRef.current = src;
+      setDisplayedSrc(src);
+      setShowOverlayCanvas(false);
       return;
     }
 
     let cancelled = false;
     let rafId = 0;
 
-    setIsTransitioning(true);
-
+    // Decode both images BEFORE showing overlay canvas so there is zero blank flash
     Promise.all([loadImage(prevSrc), loadImage(src)]).then(([prevImg, nextImg]) => {
       if (cancelled) return;
       const canvas = canvasRef.current;
-      if (!canvas || !prevImg || !nextImg) {
-        setIsTransitioning(false);
+      const box = containerRef.current;
+
+      if (!canvas || !box || !prevImg || !nextImg) {
+        committedSrcRef.current = src;
+        setDisplayedSrc(src);
+        setShowOverlayCanvas(false);
         return;
       }
 
-      // 2x finer dither resolution (capped at 224x184) for crisp 50% smaller dither grain
-      const W = 224;
-      const H = 184;
+      // Match the exact displayed box aspect ratio so the canvas aligns 1:1 with `object-contain` <img>!
+      const rect = box.getBoundingClientRect();
+      const boxW = Math.max(120, Math.round(rect.width));
+      const boxH = Math.max(120, Math.round(rect.height));
+      const ditherCell = Math.max(2, Math.round(Math.max(boxW, boxH) / 230));
+      const W = Math.max(64, Math.round(boxW / ditherCell));
+      const H = Math.max(64, Math.round(boxH / ditherCell));
+
       canvas.width = W;
       canvas.height = H;
       const ctx = canvas.getContext('2d');
       if (!ctx) {
-        setIsTransitioning(false);
+        committedSrcRef.current = src;
+        setDisplayedSrc(src);
+        setShowOverlayCanvas(false);
         return;
       }
 
-      const prevData = rasterizeUncropped(prevImg, W, H);
-      const nextData = rasterizeUncropped(nextImg, W, H);
+      const prevData = rasterizeExactContain(prevImg, W, H);
+      const nextData = rasterizeExactContain(nextImg, W, H);
       const outImg = ctx.createImageData(W, H);
       const dst = outImg.data;
+
+      // Paint frame 0 (100% prevImg) onto canvas FIRST, then reveal overlay & swap underlying <img>
+      dst.set(prevData);
+      ctx.putImageData(outImg, 0, 0);
+      setShowOverlayCanvas(true);
+      committedSrcRef.current = src;
+      setDisplayedSrc(src);
+
       const start = performance.now();
       const feather = 0.44;
 
@@ -326,7 +359,10 @@ export function PixelDitherArtwork({
         if (rawT < 1) {
           rafId = requestAnimationFrame(step);
         } else {
-          setIsTransitioning(false);
+          // Hold final 100% nextImg frame for 1 paint cycle so underlying decoded <img> is guaranteed ready, then drop overlay cleanly!
+          rafId = requestAnimationFrame(() => {
+            if (!cancelled) setShowOverlayCanvas(false);
+          });
         }
       };
 
@@ -340,22 +376,187 @@ export function PixelDitherArtwork({
   }, [src, durationMs]);
 
   return (
-    <div className={`relative flex items-center justify-center ${className}`}>
+    <div ref={containerRef} className={`relative flex items-center justify-center ${className}`}>
       <img
-        src={src}
+        src={displayedSrc}
         alt={alt}
         draggable={false}
-        className={`pixelated h-full w-full object-contain drop-shadow-[0_22px_32px_rgba(0,0,0,0.42)] transition-opacity duration-75 ${
-          isTransitioning ? 'opacity-0' : 'opacity-100'
-        }`}
+        className="pixelated h-full w-full object-contain drop-shadow-[0_22px_32px_rgba(0,0,0,0.42)]"
       />
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className={`pixelated pointer-events-none absolute inset-0 h-full w-full object-contain drop-shadow-[0_22px_32px_rgba(0,0,0,0.42)] ${
-          isTransitioning ? 'opacity-100' : 'opacity-0'
+        className={`pixelated pointer-events-none absolute inset-0 z-10 h-full w-full drop-shadow-[0_22px_32px_rgba(0,0,0,0.42)] ${
+          showOverlayCanvas ? 'visible' : 'invisible'
         }`}
       />
     </div>
+  );
+}
+
+export interface PageTransitionRequest {
+  id: number;
+  kind: 'reveal' | 'cover_and_reveal';
+  color: string;
+  origin: StageOrigin;
+  onMidpoint?: () => void;
+}
+
+/**
+ * Full-screen Bayer 4x4 Pixel Dithering Page Curtain for Welcome Page entrance
+ * and smooth sub-page navigation (Welcome -> Game, Game <-> Gallery <-> Shop).
+ */
+export function PixelDitherPageCurtain({
+  request,
+  onComplete,
+}: {
+  request: PageTransitionRequest | null;
+  onComplete: () => void;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
+  useEffect(() => {
+    if (!request) return;
+
+    if (prefersReducedMotion()) {
+      request.onMidpoint?.();
+      onCompleteRef.current();
+      return;
+    }
+
+    const canvas = canvasRef.current;
+    if (!canvas) {
+      request.onMidpoint?.();
+      onCompleteRef.current();
+      return;
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      request.onMidpoint?.();
+      onCompleteRef.current();
+      return;
+    }
+
+    let cancelled = false;
+    let rafId = 0;
+
+    const vw = Math.max(1, window.innerWidth);
+    const vh = Math.max(1, window.innerHeight);
+    const pixelSize = vw > 1600 ? 4 : 3;
+    const cw = Math.max(64, Math.ceil(vw / pixelSize));
+    const ch = Math.max(64, Math.ceil(vh / pixelSize));
+    canvas.width = cw;
+    canvas.height = ch;
+
+    const rgb = parseHex(request.color);
+    const img = ctx.createImageData(cw, ch);
+    const data = img.data;
+
+    const ox = request.origin.x * cw;
+    const oy = request.origin.y * ch;
+    const maxDist = Math.hypot(Math.max(ox, cw - ox), Math.max(oy, ch - oy));
+    const feather = Math.max(34, maxDist * 0.28);
+
+    const coverMs = request.kind === 'reveal' ? 0 : 420;
+    const holdMs = request.kind === 'reveal' ? 60 : 80;
+    const revealMs = 540;
+
+    let midpointFired = request.kind === 'reveal';
+    const start = performance.now();
+
+    const step = (now: number) => {
+      if (cancelled) return;
+      const elapsed = now - start;
+
+      if (elapsed < coverMs) {
+        // Phase 1: Radial Bayer ripple CLOSING from clicked origin
+        const rawT = Math.min(1, elapsed / coverMs);
+        const t = 1 - Math.pow(1 - rawT, 2.0);
+        const currentR = t * (maxDist + feather);
+
+        let ptr = 0;
+        for (let y = 0; y < ch; y++) {
+          const bRow = BAYER_4X4[y & 3];
+          const dy = y - oy;
+          for (let x = 0; x < cw; x++) {
+            const dx = x - ox;
+            const dist = Math.hypot(dx, dy);
+            const localP = (currentR - dist) / feather;
+            const covered = localP > bRow[x & 3];
+            data[ptr++] = rgb[0];
+            data[ptr++] = rgb[1];
+            data[ptr++] = rgb[2];
+            data[ptr++] = covered ? 255 : 0;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        rafId = requestAnimationFrame(step);
+        return;
+      }
+
+      if (!midpointFired) {
+        midpointFired = true;
+        // Solid cover frame while switching React page view behind the curtain
+        ctx.fillStyle = request.color;
+        ctx.fillRect(0, 0, cw, ch);
+        request.onMidpoint?.();
+        rafId = requestAnimationFrame(step);
+        return;
+      }
+
+      const revealElapsed = elapsed - coverMs - holdMs;
+      if (revealElapsed < 0) {
+        ctx.fillStyle = request.color;
+        ctx.fillRect(0, 0, cw, ch);
+        rafId = requestAnimationFrame(step);
+        return;
+      }
+
+      // Phase 2: Radial Bayer ripple OPENING outward to reveal the new page!
+      const rawT = Math.min(1, revealElapsed / revealMs);
+      const t = 1 - Math.pow(1 - rawT, 2.1);
+      const currentR = t * (maxDist + feather);
+
+      let ptr = 0;
+      for (let y = 0; y < ch; y++) {
+        const bRow = BAYER_4X4[y & 3];
+        const dy = y - oy;
+        for (let x = 0; x < cw; x++) {
+          const dx = x - ox;
+          const dist = Math.hypot(dx, dy);
+          const localP = (currentR - dist) / feather;
+          const revealed = rawT >= 1 || localP > bRow[x & 3];
+          data[ptr++] = rgb[0];
+          data[ptr++] = rgb[1];
+          data[ptr++] = rgb[2];
+          data[ptr++] = revealed ? 0 : 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+
+      if (rawT < 1) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        onCompleteRef.current();
+      }
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
+  }, [request]);
+
+  if (!request) return null;
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pixelated pointer-events-none fixed inset-0 z-[70] h-full w-full"
+    />
   );
 }
