@@ -25,11 +25,15 @@ export interface ArtworkCollection {
   id: string;
   slug: string;
   title: LocalizedText;
+  /** Optional custom pixel-art title logo PNG/WebP displayed above the artwork in Gallery. */
+  titleLogoSrc?: string;
   subtitle: LocalizedText;
   year: string;
   category: 'saigon' | 'festival' | 'life' | 'character' | 'game';
   status: ArtworkStatus;
   accentColor: string;
+  /** Optional custom adaptive backdrop color harmonized with the artwork in Gallery. */
+  backdropColor?: string;
   story: LocalizedText[];
   dateStamp?: string;
   youtubeIds?: string[];
@@ -37,16 +41,26 @@ export interface ArtworkCollection {
   items: ArtworkMedia[];
 }
 
+export type ShopCategory = 'merch' | 'commission' | 'collab';
+
 export interface MerchItem {
   id: string;
+  category?: ShopCategory;
+  /** Optional game-stage code shown on Shop square thumbnails (e.g. "W1-1"). */
+  stageCode?: string;
   title: LocalizedText;
+  /** Optional custom pixel-art title logo PNG/WebP displayed above the item preview in Shop. */
+  titleLogoSrc?: string;
   format: LocalizedText;
+  description?: LocalizedText;
   specs: LocalizedText[];
-  collectionId: string;
+  collectionId?: string;
   proceduralKey: string;
   src?: string;
   /** Optional transparent PNG mask of identical pixel dimensions marking selective foil-stamped areas (ép kim). */
   foilMask?: string;
+  accentColor?: string;
+  backdropColor?: string;
   available: boolean;
 }
 

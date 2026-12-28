@@ -18,7 +18,7 @@ import type { Locale, SeasonConfig, SeasonId } from '../types/content';
 import type { TimeOfDayState } from '../game/engine/TimeOfDay';
 import { seasonList } from '../data';
 
-export type AppMode = 'title' | 'game' | 'gallery';
+export type AppMode = 'title' | 'game' | 'gallery' | 'shop';
 
 interface TopHudProps {
   mode: AppMode;

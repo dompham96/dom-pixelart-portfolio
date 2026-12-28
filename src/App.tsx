@@ -3,15 +3,12 @@ import type {
   ArtworkCollection,
   CharacterAppearance,
   Locale,
+  MerchItem,
   SeasonId,
   TimeOfDayMode,
 } from './types/content';
-import { DEFAULT_ACTIVE_SEASON, getCollectionById, seasons } from './data';
-import {
-  loadOrCreateVisitorAppearance,
-  randomizeAppearance,
-  saveVisitorAppearance,
-} from './data/characterOptions';
+import { DEFAULT_ACTIVE_SEASON, getCollectionById, getMerchById, seasons } from './data';
+import { loadOrCreateVisitorAppearance, saveVisitorAppearance } from './data/characterOptions';
 import { soundEngine } from './audio/SoundEngine';
 import { evaluateTimeOfDay, TIME_MODE_ORDER, type TimeOfDayState } from './game/engine/TimeOfDay';
 import { TitleScreen } from './components/TitleScreen';
@@ -20,9 +17,10 @@ import type { AppMode } from './components/TopHud';
 import { FloatingMenuButton, GameMenuPopup, type UiTheme } from './components/GameMenuPopup';
 import { GameView } from './components/GameView';
 import { QuickGallery } from './components/QuickGallery';
+import { ShopPage } from './components/ShopPage';
 import { ArtworkLightbox } from './components/ArtworkLightbox';
 import { DialogBox, type ActiveDialog } from './components/DialogBox';
-import { AboutModal, ContactModal, MerchModal } from './components/InfoModals';
+import { AboutModal, ContactModal, ShopItemModal } from './components/InfoModals';
 import { CharacterCustomizerModal } from './components/CharacterCustomizerModal';
 import type { InteractionEvent } from './game/engine/GameEngine';
 
@@ -43,7 +41,7 @@ type OverlayState =
   | { kind: 'none' }
   | { kind: 'menu' }
   | { kind: 'artwork'; collection: ArtworkCollection }
-  | { kind: 'merch'; highlightId?: string }
+  | { kind: 'shop_item'; item: MerchItem }
   | { kind: 'about' }
   | { kind: 'contact' }
   | { kind: 'customizer' };
@@ -52,6 +50,7 @@ export function App() {
   const [mode, setMode] = useState<AppMode>('title');
   const [hasStartedGame, setHasStartedGame] = useState(false);
   const [isLoadingGame, setIsLoadingGame] = useState(false);
+  const [shopInitialItemId, setShopInitialItemId] = useState<string | undefined>(undefined);
   const loadingTimerRef = useRef<number | null>(null);
 
   const [theme, setTheme] = useState<UiTheme>(() => loadInitialTheme());
@@ -98,17 +97,11 @@ export function App() {
     saveVisitorAppearance(next);
   }, []);
 
-  const handleRandomizeAppearance = useCallback(() => {
-    const next = randomizeAppearance();
-    setPlayerAppearance(next);
-    saveVisitorAppearance(next);
-    soundEngine.playChime();
-  }, []);
-
-  const switchMode = useCallback((next: AppMode) => {
+  const switchMode = useCallback((next: AppMode, itemId?: string) => {
     setActiveDialog(null);
     setOverlay({ kind: 'none' });
     if (next === 'game') setHasStartedGame(true);
+    if (next === 'shop') setShopInitialItemId(itemId);
     setMode(next);
   }, []);
 
@@ -162,6 +155,20 @@ export function App() {
     soundEngine.playChime();
   };
 
+  const handleOpenMerchFromArtwork = useCallback(
+    (merchId?: string) => {
+      if (merchId) {
+        const item = getMerchById(merchId);
+        if (item) {
+          setOverlay({ kind: 'shop_item', item });
+          return;
+        }
+      }
+      switchMode('shop', merchId);
+    },
+    [switchMode]
+  );
+
   const handleGameInteract = useCallback(
     (event: InteractionEvent) => {
       if (event.kind === 'npc') {
@@ -173,7 +180,7 @@ export function App() {
             label: btn.label,
             onClick: () => {
               if (btn.actionType === 'about') setOverlay({ kind: 'about' });
-              else if (btn.actionType === 'merch') setOverlay({ kind: 'merch' });
+              else if (btn.actionType === 'merch') switchMode('shop');
               else if (btn.actionType === 'contact') setOverlay({ kind: 'contact' });
               else if (btn.actionType === 'gallery') switchMode('gallery');
               else if (btn.actionType === 'artwork' && btn.collectionId) {
@@ -202,7 +209,7 @@ export function App() {
           break;
         }
         case 'merch':
-          setOverlay({ kind: 'merch' });
+          switchMode('shop');
           break;
         case 'about':
           setOverlay({ kind: 'about' });
@@ -233,7 +240,7 @@ export function App() {
       {/* Welcome Page (Animated 1x Artwork + Single Start Button) */}
       {mode === 'title' && <TitleScreen locale={locale} onStartGame={handleStartGame} />}
 
-      {/* Single Floating Menu Icon (Hides entire menu per Dom UI & UX Bible v2.0) */}
+      {/* Single Floating Menu Icon (Only 1 floating HUD button) */}
       {mode !== 'title' && !isLoadingGame && (
         <FloatingMenuButton
           locale={locale}
@@ -242,7 +249,7 @@ export function App() {
         />
       )}
 
-      {/* Keep GameView mounted once started so switching to Gallery or Welcome preserves minigame progress */}
+      {/* Keep GameView mounted once started so switching to Gallery, Shop or Welcome preserves minigame progress */}
       {hasStartedGame && (
         <GameView
           locale={locale}
@@ -257,11 +264,21 @@ export function App() {
         />
       )}
 
-      {/* Dom Gallery View */}
+      {/* Dom Gallery Sub-page (Frameless Character-Select Concept) */}
       {mode === 'gallery' && (
         <QuickGallery
           locale={locale}
           onSelectCollection={(collection) => setOverlay({ kind: 'artwork', collection })}
+          onSwitchToGame={() => switchMode('game')}
+        />
+      )}
+
+      {/* Dom Shop Sub-page (Frameless Level-Select Concept: Merch, Commission, Collaboration) */}
+      {mode === 'shop' && (
+        <ShopPage
+          locale={locale}
+          initialItemId={shopInitialItemId}
+          onSelectItem={(item) => setOverlay({ kind: 'shop_item', item })}
           onSwitchToGame={() => switchMode('game')}
         />
       )}
@@ -278,7 +295,7 @@ export function App() {
         />
       )}
 
-      {/* Frameless Floating Popup Menu (Large Character Card + 4 Animated PixelFoil Banners) */}
+      {/* Streamlined Popup Menu (4 Animated Banners + Dedicated Avatar Customizer Icon) */}
       {overlay.kind === 'menu' && (
         <GameMenuPopup
           mode={mode}
@@ -288,14 +305,12 @@ export function App() {
           timeState={timeState}
           audioEnabled={audioEnabled}
           showDpad={showDpad}
-          playerAppearance={playerAppearance}
           onClose={() => setOverlay({ kind: 'none' })}
           onToggleTheme={handleToggleTheme}
           onOpenCustomizer={() => setOverlay({ kind: 'customizer' })}
-          onRandomizeAppearance={handleRandomizeAppearance}
           onOpenAbout={() => setOverlay({ kind: 'about' })}
           onOpenGallery={() => switchMode('gallery')}
-          onOpenShop={() => setOverlay({ kind: 'merch' })}
+          onOpenShop={() => switchMode('shop')}
           onOpenContact={() => setOverlay({ kind: 'contact' })}
           onReturnToGame={() => switchMode('game')}
           onReturnToWelcome={() => switchMode('title')}
@@ -307,7 +322,7 @@ export function App() {
         />
       )}
 
-      {/* 1-Layer Modals */}
+      {/* 1-Layer Popups */}
       {overlay.kind === 'customizer' && (
         <CharacterCustomizerModal
           locale={locale}
@@ -322,14 +337,14 @@ export function App() {
           collection={overlay.collection}
           locale={locale}
           onClose={() => setOverlay({ kind: 'none' })}
-          onOpenMerch={(highlightId) => setOverlay({ kind: 'merch', highlightId })}
+          onOpenMerch={handleOpenMerchFromArtwork}
         />
       )}
 
-      {overlay.kind === 'merch' && (
-        <MerchModal
+      {overlay.kind === 'shop_item' && (
+        <ShopItemModal
+          item={overlay.item}
           locale={locale}
-          highlightId={overlay.highlightId}
           onClose={() => setOverlay({ kind: 'none' })}
           onViewCollection={(collection) => setOverlay({ kind: 'artwork', collection })}
           onOpenContact={() => setOverlay({ kind: 'contact' })}

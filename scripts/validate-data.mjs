@@ -43,7 +43,7 @@ for (const col of artworks) {
 
 for (const m of merch) {
   checkLocalized(m.title, `merch[${m.id}].title`);
-  if (!collectionIds.has(m.collectionId)) {
+  if (m.collectionId && !collectionIds.has(m.collectionId)) {
     errors.push(`Merch ${m.id} references unknown collectionId: ${m.collectionId}`);
   }
 }

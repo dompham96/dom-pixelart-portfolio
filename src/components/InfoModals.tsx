@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { X, Copy, Check, ExternalLink, Mail, ShoppingBag } from 'lucide-react';
-import type { ArtworkCollection, Locale } from '../types/content';
+import { X, Copy, Check, ExternalLink, Mail, ShoppingBag, Sparkles, BookOpen } from 'lucide-react';
+import type { ArtworkCollection, Locale, MerchItem } from '../types/content';
 import { getCollectionById, merchItems, siteProfile } from '../data';
 import { getArtworkImageUrl } from '../game/sprites/placeholderArt';
 import { soundEngine } from '../audio/SoundEngine';
@@ -73,6 +73,131 @@ function ModalShell({ title, subtitle, onClose, children }: ModalShellProps) {
   );
 }
 
+/**
+ * Single Shop Item / Service Detail Popup (opened from the Shop Sub-page).
+ */
+export function ShopItemModal({
+  item,
+  locale,
+  onClose,
+  onViewCollection,
+  onOpenContact,
+}: {
+  item: MerchItem;
+  locale: Locale;
+  onClose: () => void;
+  onViewCollection: (col: ArtworkCollection) => void;
+  onOpenContact: () => void;
+}) {
+  const linkedCollection = item.collectionId ? getCollectionById(item.collectionId) : undefined;
+  const isService = item.category === 'commission' || item.category === 'collab';
+
+  return (
+    <ModalShell
+      title={item.title[locale]}
+      subtitle={`${item.stageCode ? `${item.stageCode} • ` : ''}${item.format[locale]}`}
+      onClose={onClose}
+    >
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-[1.15fr_1fr] md:items-start">
+        {/* Uncropped Pixel Preview */}
+        <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-[var(--dom-border)] bg-[#291209] p-4 shadow-[inset_0_0_24px_rgba(0,0,0,0.45)]">
+          <img
+            src={getArtworkImageUrl(item.proceduralKey, item.src)}
+            alt={item.title[locale]}
+            className="pixelated h-full w-full object-contain"
+          />
+        </div>
+
+        {/* Specs & Actions */}
+        <div className="flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono-code rounded-md border border-[var(--dom-border)] bg-[var(--dom-canvas)] px-2.5 py-1 text-[11px] font-bold text-[var(--dom-accent-strong)]">
+                {item.format[locale]}
+              </span>
+              {item.available && (
+                <span className="inline-flex items-center gap-1 rounded-md border border-[#3E8E41]/45 bg-[#3E8E41]/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--dom-ink)]">
+                  <Sparkles className="h-3 w-3 text-[#3E8E41]" />
+                  {isService
+                    ? locale === 'vi'
+                      ? 'Đang mở nhận'
+                      : 'Open for Inquiries'
+                    : locale === 'vi'
+                      ? 'Có sẵn'
+                      : 'Available'}
+                </span>
+              )}
+            </div>
+
+            {item.description && (
+              <p className="text-sm leading-[1.68] text-[var(--dom-ink)]">
+                {item.description[locale]}
+              </p>
+            )}
+
+            <div className="rounded-xl border-2 border-[var(--dom-border)] bg-[var(--dom-canvas)] p-3.5">
+              <div className="font-pixel mb-1.5 text-xs font-bold uppercase tracking-wider text-[var(--dom-accent-strong)]">
+                {isService
+                  ? locale === 'vi'
+                    ? 'Thông tin & Quy trình'
+                    : 'Details & Process'
+                  : locale === 'vi'
+                    ? 'Quy cách ấn phẩm'
+                    : 'Print Specifications'}
+              </div>
+              <ul className="space-y-1.5 text-xs leading-relaxed text-[var(--dom-ink-muted)] sm:text-sm">
+                {item.specs.map((sp, i) => (
+                  <li key={i}>• {sp[locale]}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5 pt-1">
+            {linkedCollection && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playChime();
+                  onClose();
+                  onViewCollection(linkedCollection);
+                }}
+                className="pixel-btn flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold sm:text-sm"
+              >
+                <BookOpen className="h-4 w-4" />
+                <span>{locale === 'vi' ? 'Xem bộ tranh' : 'View Artbook'}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playChime();
+                onClose();
+                onOpenContact();
+              }}
+              className="dom-btn-shell min-h-[44px] flex-1"
+            >
+              <span className="dom-btn-face dom-stamp-face font-pixel flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold">
+                <ShoppingBag className="h-4 w-4" />
+                <span>
+                  {isService
+                    ? locale === 'vi'
+                      ? 'Nhắn trao đổi'
+                      : 'Send Inquiry'
+                    : locale === 'vi'
+                      ? 'Nhắn đặt mua'
+                      : 'Order / Inquire'}
+                </span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </ModalShell>
+  );
+}
+
 export function MerchModal({
   locale,
   highlightId,
@@ -99,7 +224,7 @@ export function MerchModal({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {merchItems.map((item) => {
           const isHighlighted = highlightId === item.id;
-          const col = getCollectionById(item.collectionId);
+          const col = item.collectionId ? getCollectionById(item.collectionId) : undefined;
           return (
             <article
               key={item.id}

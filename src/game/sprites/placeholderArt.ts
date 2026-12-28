@@ -282,6 +282,66 @@ export function getArtworkImageUrl(proceduralKey: string, src?: string): string 
         break;
       }
 
+      case 'shop_commission_scene': {
+        // Warm wooden easel & sunset pixel painting
+        px(0, 0, 64, 48, '#162c27');
+        px(0, 36, 64, 12, '#1f3d35');
+        // Easel legs
+        px(31, 6, 2, 36, '#b45309');
+        px(20, 34, 24, 3, '#d97706');
+        px(22, 37, 2, 7, '#92400e');
+        px(40, 37, 2, 7, '#92400e');
+        // Framed canvas on easel
+        px(16, 10, 32, 24, '#fff7ed');
+        px(18, 12, 28, 12, '#34d399');
+        px(22, 14, 6, 6, '#fbbf24');
+        px(18, 24, 28, 8, '#059669');
+        px(34, 25, 6, 5, '#f472b6');
+        // Tiny color palette
+        px(6, 30, 10, 7, '#c27849');
+        px(8, 32, 2, 2, '#f87171');
+        px(11, 32, 2, 2, '#facc15');
+        px(13, 34, 2, 2, '#60a5fa');
+        break;
+      }
+
+      case 'shop_commission_game': {
+        // Retro game cartridge & animated pixel sprite studio
+        px(0, 0, 64, 48, '#1b1a33');
+        px(0, 35, 64, 13, '#272447');
+        // Game cartridge body
+        px(16, 7, 32, 32, '#4338ca');
+        px(18, 9, 28, 4, '#6366f1');
+        // Label screen with mini knight sprite
+        px(20, 15, 24, 17, '#0f172a');
+        px(28, 18, 8, 8, '#fbbf24');
+        px(30, 20, 2, 2, '#0f172a');
+        px(34, 20, 2, 2, '#0f172a');
+        px(27, 26, 10, 4, '#38bdf8');
+        // Sparkles
+        px(10, 12, 2, 2, '#facc15');
+        px(52, 16, 2, 2, '#f472b6');
+        px(50, 30, 2, 2, '#38bdf8');
+        break;
+      }
+
+      case 'shop_collab': {
+        // Twin warm stars & craft gift box collaboration emblem
+        px(0, 0, 64, 48, '#2d1727');
+        px(0, 34, 64, 14, '#3f2037');
+        // Left & right craft blocks meeting in center
+        px(12, 16, 16, 16, '#f472b6');
+        px(14, 18, 12, 12, '#fbcfe8');
+        px(36, 16, 16, 16, '#fbb871');
+        px(38, 18, 12, 12, '#fef3c7');
+        // Center bridge sparkle
+        px(26, 20, 12, 8, '#fffdf9');
+        px(30, 10, 4, 6, '#fde047');
+        px(30, 32, 4, 6, '#fde047');
+        px(29, 22, 6, 4, '#bf5c30');
+        break;
+      }
+
       case 'ink_the_cat':
       default: {
         // Ink the black cat with golden eyes & game controller

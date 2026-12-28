@@ -390,6 +390,15 @@ body,
   background: var(--dom-accent-strong);
 }
 
+/* Hide browser scrollbars cleanly on frameless thumbnail rails while preserving wheel/touch scroll */
+.dom-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.dom-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Soft inviting warm glow & subtle expanding ripple for Welcome START button */
 @keyframes start-aura-pulse {
   0%, 100% {

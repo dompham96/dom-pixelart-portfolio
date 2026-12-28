@@ -1,8 +1,14 @@
 [
   {
     "id": "postcard-qua-o-cua-so",
+    "category": "merch",
+    "stageCode": "W1-1",
     "title": { "vi": "Qua Ô Cửa Sổ", "en": "Through the Window" },
     "format": { "vi": "Postcard A5", "en": "A5 Art Postcard" },
+    "description": {
+      "vi": "Tấm bưu thiếp lưu giữ góc cửa sổ đêm yên bình — thích hợp trưng bàn làm việc hoặc gửi tặng bạn bè.",
+      "en": "A quiet midnight window scene printed on matte art stock — cozy for your desk or as a handwritten keepsake."
+    },
     "specs": [
       { "vi": "Size A5 (14.8 × 21 cm)", "en": "Size A5 (14.8 × 21 cm)" },
       { "vi": "Giấy C300 — không màng", "en": "300gsm Matte Art Paper (uncoated)" },
@@ -10,12 +16,20 @@
     ],
     "collectionId": "qua-o-cua-so",
     "proceduralKey": "qua_o_cua_so",
+    "accentColor": "#72B8FF",
+    "backdropColor": "#1E3148",
     "available": true
   },
   {
     "id": "postcard-com-co-tam",
+    "category": "merch",
+    "stageCode": "W1-2",
     "title": { "vi": "Cơm Cô Tấm", "en": "Com Co Tam" },
     "format": { "vi": "Postcard A5", "en": "A5 Art Postcard" },
+    "description": {
+      "vi": "Hương vị sườn nướng buổi trưa Sài Gòn từ series Sai Gon Tales trên giấy mỹ thuật dày dặn.",
+      "en": "Smoky midday Saigon broken rice from Sai Gon Tales printed on crisp 300gsm art paper."
+    },
     "specs": [
       { "vi": "Size A5 (14.8 × 21 cm)", "en": "Size A5 (14.8 × 21 cm)" },
       { "vi": "Giấy C300 — không màng", "en": "300gsm Matte Art Paper (uncoated)" },
@@ -23,12 +37,20 @@
     ],
     "collectionId": "sai-gon-tales",
     "proceduralKey": "saigon_com_tam",
+    "accentColor": "#FBB871",
+    "backdropColor": "#4D2C1B",
     "available": true
   },
   {
     "id": "postcard-ca-phe-cam-ep",
+    "category": "merch",
+    "stageCode": "W1-3",
     "title": { "vi": "Cà Phê Cám Ép", "en": "Street Iced Coffee" },
     "format": { "vi": "Postcard A5", "en": "A5 Art Postcard" },
+    "description": {
+      "vi": "Ly cà phê sữa đá buổi sáng trên chiếc ghế nhựa đỏ quen thuộc của phố Sài Gòn.",
+      "en": "Morning sidewalk iced milk coffee served on a classic red Saigon plastic stool."
+    },
     "specs": [
       { "vi": "Size A5 (14.8 × 21 cm)", "en": "Size A5 (14.8 × 21 cm)" },
       { "vi": "Giấy C300 — không màng", "en": "300gsm Matte Art Paper (uncoated)" },
@@ -36,12 +58,20 @@
     ],
     "collectionId": "sai-gon-tales",
     "proceduralKey": "saigon_coffee",
+    "accentColor": "#F59E0B",
+    "backdropColor": "#442C24",
     "available": true
   },
   {
     "id": "postcard-hu-teu",
+    "category": "merch",
+    "stageCode": "W1-4",
     "title": { "vi": "Hủ Tễu", "en": "Late-Night Hu Tieu" },
     "format": { "vi": "Postcard A5", "en": "A5 Art Postcard" },
+    "description": {
+      "vi": "Ánh đèn vàng ấm áp của xe hủ tiếu gõ giữa đêm khuya — đậm chất hoài niệm Sài Gòn.",
+      "en": "The warm golden glow of a midnight noodle cart under quiet Saigon skies."
+    },
     "specs": [
       { "vi": "Size A5 (14.8 × 21 cm)", "en": "Size A5 (14.8 × 21 cm)" },
       { "vi": "Giấy C300 — không màng", "en": "300gsm Matte Art Paper (uncoated)" },
@@ -49,12 +79,20 @@
     ],
     "collectionId": "sai-gon-tales",
     "proceduralKey": "saigon_hu_tieu",
+    "accentColor": "#FBBF24",
+    "backdropColor": "#27233A",
     "available": true
   },
   {
     "id": "postcard-dau-xanh-vs-thap-cam",
+    "category": "merch",
+    "stageCode": "W1-5",
     "title": { "vi": "Đậu Xanh vs Thập Cẩm", "en": "Mung Bean vs Mixed Nuts" },
     "format": { "vi": "Postcard A5", "en": "A5 Art Postcard" },
+    "description": {
+      "vi": "Cuộc đối đầu huyền thoại mỗi mùa trăng rằm từ loạt tranh Trung Thu Vui Ký.",
+      "en": "The legendary Mid-Autumn mooncake showdown from the Mid-Autumn Chronicles series."
+    },
     "specs": [
       { "vi": "Size A5 (14.8 × 21 cm)", "en": "Size A5 (14.8 × 21 cm)" },
       { "vi": "Giấy C300 — không màng", "en": "300gsm Matte Art Paper (uncoated)" },
@@ -62,6 +100,68 @@
     ],
     "collectionId": "trung-thu-vui-ky",
     "proceduralKey": "trung_thu_mooncake",
+    "accentColor": "#FB923C",
+    "backdropColor": "#532428",
+    "available": true
+  },
+  {
+    "id": "commission-portrait-scene",
+    "category": "commission",
+    "stageCode": "W2-1",
+    "title": { "vi": "Commission: Tranh Kể Chuyện", "en": "Commission: Story Illustration" },
+    "format": { "vi": "Commission Cá Nhân", "en": "Personal Commission" },
+    "description": {
+      "vi": "Đặt vẽ tranh pixel art chân dung, thú cưng hoặc một góc kỷ niệm riêng mang dấu ấn ấm áp của Dom.",
+      "en": "Custom pixel art portrait, pet tribute, or cozy memory scene crafted around your own story."
+    },
+    "specs": [
+      { "vi": "Tranh tĩnh PNG 1× + bản phóng sắc nét & tùy chọn GIF loop nhẹ", "en": "Original 1× PNG + crisp upscaled export & optional gentle GIF loop" },
+      { "vi": "Gồm phác thảo bố cục → duyệt màu → hoàn thiện chi tiết", "en": "Includes layout sketch → color check → final pixel polish" },
+      { "vi": "Thời gian thực hiện dự kiến: 5 – 10 ngày tùy độ chi tiết", "en": "Estimated turnaround: 5 – 10 days depending on scene detail" }
+    ],
+    "proceduralKey": "shop_commission_scene",
+    "accentColor": "#34D399",
+    "backdropColor": "#1A3A32",
+    "available": true
+  },
+  {
+    "id": "commission-game-animation",
+    "category": "commission",
+    "stageCode": "W2-2",
+    "title": { "vi": "Commission: Game Asset & GIF", "en": "Commission: Game Art & Animation" },
+    "format": { "vi": "Indie Game & Motion", "en": "Indie Game & Motion" },
+    "description": {
+      "vi": "Thiết kế nhân vật sprite, tileset 2D top-down, UI pixel hoặc hoạt ảnh ngắn cho game & MV.",
+      "en": "Character sprites, 2D top-down tilesets, pixel UI kits, or short animated loops for games & music videos."
+    },
+    "specs": [
+      { "vi": "Chuẩn lưới 16×16 / 32×32+ sắc nét, đồng bộ bảng màu", "en": "Crisp 16×16 / 32×32+ pixel grid with cohesive art direction" },
+      { "vi": "Bàn giao spritesheet PNG / GIF / file nguồn dễ tích hợp", "en": "Delivered as engine-ready spritesheets, GIFs, and source files" },
+      { "vi": "Nhắn Dom kèm brief để nhận báo giá theo phạm vi dự án", "en": "Message Dom with your brief for a tailored project quote" }
+    ],
+    "proceduralKey": "shop_commission_game",
+    "accentColor": "#818CF8",
+    "backdropColor": "#232145",
+    "available": true
+  },
+  {
+    "id": "collab-brand-artist",
+    "category": "collab",
+    "stageCode": "W3-1",
+    "title": { "vi": "Collaboration & Dự Án Thương Hiệu", "en": "Brand & Artist Collaboration" },
+    "format": { "vi": "Hợp Tác Sáng Tạo", "en": "Creative Collaboration" },
+    "description": {
+      "vi": "Đồng sáng tạo key visual, sản phẩm thủ công phiên bản giới hạn, ấn phẩm sự kiện hoặc triển lãm nghệ thuật.",
+      "en": "Co-creating campaign key visuals, limited-edition craft merchandise, event prints, or art exhibitions."
+    },
+    "specs": [
+      { "vi": "Phù hợp cho Local Brand, quán cà phê, workshop & dự án văn hóa", "en": "Ideal for local brands, cozy cafes, workshops & cultural projects" },
+      { "vi": "Tư vấn từ ý tưởng câu chuyện (Story-first) đến sản phẩm cuối", "en": "Story-first concept direction all the way to final production art" },
+      { "vi": "Kết nối trực tiếp qua Email hoặc Instagram của Dom", "en": "Reach out directly via Dom’s Email or Instagram" }
+    ],
+    "proceduralKey": "shop_collab",
+    "accentColor": "#F472B6",
+    "backdropColor": "#441E38",
     "available": true
   }
 ]
