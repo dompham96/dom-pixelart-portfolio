@@ -193,11 +193,11 @@ export function App() {
         setIsLoadingGame(true);
         if (loadingTimerRef.current !== null) window.clearTimeout(loadingTimerRef.current);
         loadingTimerRef.current = window.setTimeout(() => {
-          triggerPageDither('#291209', { x: 0.5, y: 0.5 }, () => {
+          triggerPageDither('#FFF3E6', { x: 0.5, y: 0.5 }, () => {
             setIsLoadingGame(false);
           });
           loadingTimerRef.current = null;
-        }, 1050);
+        }, 1800);
       });
     } else {
       switchMode('game', undefined, origin);
@@ -348,8 +348,8 @@ export function App() {
         />
       )}
 
-      {/* Game-Style Loading Screen (Xpider WebP) */}
-      {isLoadingGame && <LoadingScreen locale={locale} />}
+      {/* Game-Style Loading Screen (Option A Light Pixel Art + CRT · 1.8s) */}
+      {isLoadingGame && <LoadingScreen locale={locale} durationMs={1800} />}
 
       {/* RPG Dialog Box */}
       {activeDialog && (
