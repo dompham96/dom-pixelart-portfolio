@@ -1,0 +1,754 @@
+/* ============================================================================
+   About Me — Interactive GAME DOM Handheld Modal Styles (Scoped ah-*)
+   Explicit px metrics so root html { font-size: 18px } never scales layouts.
+   ============================================================================ */
+
+.ah-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 58px 16px 20px;
+  font-family: 'SVN-Coders-Crux', monospace;
+  background: radial-gradient(circle at 50% 44%, #3c1e12 0%, #241008 72%, #180a04 100%);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: ah-backdrop-in 220ms ease-out both;
+}
+
+@media (min-width: 768px) {
+  .ah-backdrop {
+    padding: 36px 24px;
+  }
+}
+
+@keyframes ah-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Subtle CRT Scanline + Warm Vignette across modal stage */
+.ah-crt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(12, 4, 1, 0.2) 2px,
+      rgba(12, 4, 1, 0.2) 4px
+    ),
+    radial-gradient(circle at 50% 48%, rgba(255, 220, 175, 0.04) 44%, rgba(16, 6, 2, 0.42) 100%);
+}
+
+/* Fullscreen pixel smear ribbon canvas */
+.ah-smear-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+}
+
+/* Top-Right Floating Pixel Controls (SFX + Close) */
+.ah-top-controls {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ah-px-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  filter: drop-shadow(0 3px 0 #261006);
+  transition: transform 80ms ease;
+}
+
+.ah-px-btn:hover {
+  transform: translateY(-1px);
+}
+
+.ah-px-btn:active {
+  transform: translateY(2px);
+}
+
+.ah-px-btn-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  clip-path: polygon(
+    4px 0, calc(100% - 4px) 0,
+    calc(100% - 4px) 2px, calc(100% - 2px) 2px,
+    calc(100% - 2px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 4px) 100%, 4px 100%,
+    4px calc(100% - 2px), 2px calc(100% - 2px),
+    2px calc(100% - 4px), 0 calc(100% - 4px),
+    0 4px, 2px 4px,
+    2px 2px, 4px 2px
+  );
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(56, 20, 6, 0.32);
+}
+
+.ah-px-btn-cream {
+  background: #fff3e6;
+  color: #472415;
+}
+
+.ah-px-btn-terra {
+  background: #bf5c30;
+  color: #fff6ea;
+}
+
+/* Main Responsive Stage: Mobile (Bubble ABOVE Console) · Desktop (Console LEFT, Bubble RIGHT) */
+.ah-stage {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 980px;
+}
+
+@media (min-width: 768px) {
+  .ah-stage {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+  }
+}
+
+/* ============================================================================
+   GAME DOM HANDHELD CONSOLE (117 x 136 Exact Pixel Ratio)
+   ============================================================================ */
+.ah-console-outer {
+  position: relative;
+  width: min(318px, 84vw);
+  aspect-ratio: 117 / 136;
+  flex-shrink: 0;
+  perspective: 920px;
+  touch-action: manipulation;
+}
+
+@media (min-width: 768px) {
+  .ah-console-outer {
+    width: 374px;
+  }
+}
+
+.ah-console-shake {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.ah-console-shake.is-rumbling {
+  animation: ah-rumble 210ms steps(2, end);
+}
+
+@keyframes ah-rumble {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(-3px, 2px) rotate(-0.9deg); }
+  45% { transform: translate(3px, -2px) rotate(0.9deg); }
+  70% { transform: translate(-2px, 1px) rotate(-0.45deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+.ah-console-tilt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 16px 28px rgba(14, 5, 2, 0.65));
+}
+
+/* LCD Viewport matched to PSD screen bbox (37, 22) -> (102, 90) inside 117x136 */
+.ah-lcd-viewport {
+  position: absolute;
+  left: 31.62%;
+  top: 16.18%;
+  width: 55.56%;
+  height: 50%;
+  z-index: 4;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 220ms ease;
+}
+
+.ah-lcd-viewport::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 46%, rgba(255, 248, 232, 0.08) 0%, rgba(28, 12, 5, 0.16) 100%),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0) 0px,
+      rgba(255, 255, 255, 0) 2px,
+      rgba(20, 8, 2, 0.08) 2px,
+      rgba(20, 8, 2, 0.08) 4px
+    );
+  box-shadow: inset 0 0 12px rgba(24, 10, 4, 0.35);
+}
+
+/* Tiny Diegetic 3-Chapter Pixel Cartridge HUD tucked inside Top-Left of LCD */
+.ah-lcd-hud {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  background: rgba(42, 18, 8, 0.84);
+  clip-path: polygon(
+    3px 0, calc(100% - 3px) 0,
+    calc(100% - 3px) 2px, 100% 2px,
+    100% calc(100% - 2px), calc(100% - 3px) calc(100% - 2px),
+    calc(100% - 3px) 100%, 3px 100%,
+    3px calc(100% - 2px), 0 calc(100% - 2px),
+    0 2px, 3px 2px
+  );
+  box-shadow: 0 2px 0 rgba(18, 7, 2, 0.55);
+}
+
+.ah-ch-pip {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: rgba(255, 243, 224, 0.28);
+  transition: transform 120ms ease, background-color 140ms ease;
+}
+
+.ah-ch-pip:hover {
+  transform: scale(1.22);
+  background: rgba(251, 184, 113, 0.85);
+}
+
+.ah-ch-pip.is-done {
+  background: #d98243;
+}
+
+.ah-ch-pip.is-active {
+  background: #ffe39b;
+  box-shadow: 0 0 6px rgba(255, 227, 155, 0.8);
+}
+
+/* Minimal 2-Line Chapter Title Card (Big Bold Title + Subtle Prompt ONLY) */
+.ah-title-card {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 26px 10px 14px;
+  text-align: center;
+  pointer-events: none;
+  animation: ah-title-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes ah-title-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.ah-title-main {
+  margin: 0;
+  font-size: clamp(24px, 6vw, 31px);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: 0.04em;
+  color: #fff6e5;
+  white-space: pre-line;
+  text-shadow:
+    -2px 0 0 rgba(18, 7, 2, 0.85),
+    2px 0 0 rgba(18, 7, 2, 0.85),
+    0 -2px 0 rgba(18, 7, 2, 0.85),
+    0 3px 0 rgba(18, 7, 2, 0.92),
+    0 0 14px rgba(251, 184, 113, 0.28);
+}
+
+.ah-title-prompt {
+  margin-top: 14px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fde5be;
+  text-shadow: 0 2px 0 rgba(16, 6, 2, 0.78);
+  animation: ah-prompt-blink 1.15s steps(2, end) infinite;
+}
+
+@keyframes ah-prompt-blink {
+  0%, 58% { opacity: 0.96; }
+  60%, 100% { opacity: 0.35; }
+}
+
+/* LCD Artwork Pop */
+.ah-lcd-art {
+  position: relative;
+  z-index: 6;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: ah-art-pop 230ms cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+.ah-lcd-art-contain {
+  width: 94%;
+  height: 94%;
+  object-fit: contain;
+  transform: translateY(2px);
+}
+
+.ah-lcd-art-bleed {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@keyframes ah-art-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ah-lcd-dither {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+/* Console Shell & Selective Pixel Foil Canvas (z-index: 15 strictly ABOVE shell z-index: 10) */
+.ah-shell-img {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.ah-foil-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+  mix-blend-mode: screen;
+  opacity: 0.94;
+}
+
+/* Hardware Buttons mapped to exact PSD coordinates (117 x 136) */
+.ah-hw-btn {
+  position: absolute;
+  z-index: 25;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 75ms ease, filter 120ms ease;
+}
+
+.ah-hw-btn img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.ah-hw-btn:hover {
+  filter: brightness(1.12);
+}
+
+.ah-hw-btn:active,
+.ah-hw-btn.is-pressed {
+  transform: translateY(3px) scale(0.94);
+  filter: brightness(0.95);
+}
+
+.ah-hw-btn-red {
+  left: 82.05%;
+  top: 77.94%;
+  width: 10.26%;
+  height: 8.82%;
+}
+
+.ah-hw-btn-teal {
+  left: 71.79%;
+  top: 86.76%;
+  width: 10.26%;
+  height: 8.82%;
+}
+
+/* Subtle pulsing ring on Red button before first press */
+.ah-red-beacon {
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  border: 2px solid rgba(255, 214, 150, 0.9);
+  border-radius: 9999px;
+  animation: ah-beacon 1.5s ease-out infinite;
+}
+
+@keyframes ah-beacon {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+}
+
+/* Invisible D-Pad Left / Right click zones on the painted D-Pad */
+.ah-dpad-zone {
+  position: absolute;
+  z-index: 24;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ah-dpad-left {
+  left: 26%;
+  top: 76%;
+  width: 11%;
+  height: 15%;
+}
+
+.ah-dpad-right {
+  left: 42%;
+  top: 76%;
+  width: 11%;
+  height: 15%;
+}
+
+/* ============================================================================
+   ULTRA-MINIMAL COMIC SPEECH BUBBLE (Mobile ABOVE · Desktop RIGHT)
+   ============================================================================ */
+.ah-bubble-slot {
+  position: relative;
+  width: min(390px, 94vw);
+  min-height: 138px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+@media (min-width: 768px) {
+  .ah-bubble-slot {
+    width: 515px;
+    min-height: 360px;
+    align-items: flex-start;
+    justify-content: center;
+  }
+}
+
+.ah-bubble-anchor {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  transform: translate3d(var(--mbx, 0px), var(--mby, 0px), 0);
+  transition: transform 340ms cubic-bezier(0.34, 1.38, 0.64, 1);
+}
+
+@media (min-width: 768px) {
+  .ah-bubble-anchor {
+    justify-content: flex-start;
+    transform: translate3d(var(--bx, 0px), var(--by, 0px), 0);
+  }
+}
+
+.ah-bubble-wrap {
+  position: relative;
+  width: min(var(--mbw, 336px), 92vw);
+  max-width: 92vw;
+  filter:
+    drop-shadow(0 6px 0 rgba(36, 14, 5, 0.78))
+    drop-shadow(0 14px 22px rgba(18, 6, 2, 0.45));
+  transition:
+    opacity 200ms ease,
+    transform 240ms cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
+.ah-bubble-wrap.is-hidden-title {
+  opacity: 0;
+  transform: translateY(10px) scale(0.92);
+  pointer-events: none;
+  animation: none !important;
+}
+
+.ah-bubble-wrap.is-entering {
+  animation: ah-bubble-in-mobile 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes ah-bubble-in-mobile {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ah-bubble-in-desktop {
+  0% {
+    opacity: 0;
+    transform: translateX(-22px) scale(0.93);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@media (min-width: 768px) {
+  .ah-bubble-wrap {
+    width: auto;
+    min-width: 215px;
+    max-width: var(--bw, 420px);
+  }
+
+  .ah-bubble-wrap.is-hidden-title {
+    transform: translateX(-16px) scale(0.92);
+  }
+
+  .ah-bubble-wrap.is-entering {
+    animation: ah-bubble-in-desktop 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+}
+
+/* 2-1-2 Pixel Notched Speech Bubble Face */
+.ah-bubble-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 76px;
+  padding: var(--mbp, 15px 18px);
+  background: #fffdf8;
+  color: #3a1b0e;
+  clip-path: polygon(
+    8px 0, calc(100% - 8px) 0,
+    calc(100% - 8px) 2px, calc(100% - 4px) 2px,
+    calc(100% - 4px) 4px, calc(100% - 2px) 4px,
+    calc(100% - 2px) 8px, 100% 8px,
+    100% calc(100% - 8px), calc(100% - 2px) calc(100% - 8px),
+    calc(100% - 2px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 2px), calc(100% - 8px) calc(100% - 2px),
+    calc(100% - 8px) 100%, 8px 100%,
+    8px calc(100% - 2px), 4px calc(100% - 2px),
+    4px calc(100% - 4px), 2px calc(100% - 4px),
+    2px calc(100% - 8px), 0 calc(100% - 8px),
+    0 8px, 2px 8px,
+    2px 4px, 4px 4px,
+    4px 2px, 8px 2px
+  );
+  box-shadow: inset 0 -4px 0 #ead6bf;
+}
+
+@media (min-width: 768px) {
+  .ah-bubble-face {
+    min-height: 84px;
+    padding: var(--bp, 18px 24px);
+  }
+}
+
+.ah-bubble-text {
+  margin: 0;
+  width: 100%;
+  text-align: center;
+  text-wrap: balance;
+  white-space: pre-line;
+  font-size: 14.5px;
+  line-height: 1.52;
+  color: #3a1b0e;
+}
+
+.ah-bubble-text strong {
+  color: #bf5c30;
+  font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  .ah-bubble-text {
+    font-size: 16.5px;
+  }
+}
+
+.ah-typing-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 14px;
+  margin-left: 3px;
+  vertical-align: -2px;
+  background: #bf5c30;
+  animation: ah-cursor-blink 0.65s steps(2, end) infinite;
+}
+
+@keyframes ah-cursor-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.ah-tail-desktop {
+  display: none;
+}
+
+.ah-tail-mobile {
+  display: block;
+  width: 26px;
+  height: 14px;
+  margin: -2px auto 0;
+  background: #fffdf8;
+  transform: translateX(var(--mtail, 0px));
+  transition: transform 300ms cubic-bezier(0.34, 1.38, 0.64, 1);
+  clip-path: polygon(
+    1px 0, 25px 0, 25px 2px, 23px 2px, 23px 4px, 21px 4px, 21px 6px,
+    19px 6px, 19px 8px, 17px 8px, 17px 10px, 15px 10px, 15px 12px, 14px 12px,
+    14px 14px, 12px 14px, 12px 12px, 11px 12px, 11px 10px, 9px 10px, 9px 8px,
+    7px 8px, 7px 6px, 5px 6px, 5px 4px, 3px 4px, 3px 2px, 1px 2px
+  );
+}
+
+@media (min-width: 768px) {
+  .ah-tail-mobile {
+    display: none;
+  }
+
+  .ah-tail-desktop {
+    display: block;
+    position: absolute;
+    left: -12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 26px;
+    background: #fffdf8;
+    clip-path: polygon(
+      14px 1px, 12px 1px, 12px 3px, 10px 3px, 10px 5px, 8px 5px, 8px 7px,
+      6px 7px, 6px 9px, 4px 9px, 4px 11px, 2px 11px, 2px 12px, 0 12px,
+      0 14px, 2px 14px, 2px 15px, 4px 15px, 4px 17px, 6px 17px, 6px 19px,
+      8px 19px, 8px 21px, 10px 21px, 10px 23px, 12px 23px, 12px 25px, 14px 25px
+    );
+  }
+}
+
+/* Lightweight Cursor-Following Tooltip on Desktop Hardware Buttons */
+.ah-cursor-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 98;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-999px, -999px, 0) scale(0.92);
+  transition: opacity 110ms ease;
+  filter: drop-shadow(0 3px 0 rgba(28, 10, 4, 0.72));
+}
+
+.ah-cursor-tip.is-visible {
+  opacity: 1;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .ah-cursor-tip {
+    display: none !important;
+  }
+}
+
+.ah-cursor-tip-face {
+  display: inline-block;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff6ea;
+  white-space: nowrap;
+  clip-path: polygon(
+    3px 0, calc(100% - 3px) 0,
+    calc(100% - 3px) 2px, 100% 2px,
+    100% calc(100% - 2px), calc(100% - 3px) calc(100% - 2px),
+    calc(100% - 3px) 100%, 3px 100%,
+    3px calc(100% - 2px), 0 calc(100% - 2px),
+    0 2px, 3px 2px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ah-console-shake.is-rumbling,
+  .ah-bubble-wrap.is-entering,
+  .ah-lcd-art,
+  .ah-title-card,
+  .ah-red-beacon,
+  .ah-title-prompt {
+    animation: none !important;
+  }
+  .ah-console-tilt,
+  .ah-bubble-anchor,
+  .ah-bubble-wrap {
+    transition: none !important;
+  }
+}

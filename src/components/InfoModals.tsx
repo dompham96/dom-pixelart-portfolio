@@ -4,8 +4,7 @@ import type { ArtworkCollection, Locale, MerchItem } from '../types/content';
 import { getCollectionById, merchItems, siteProfile } from '../data';
 import { getArtworkImageUrl } from '../game/sprites/placeholderArt';
 import { soundEngine } from '../audio/SoundEngine';
-
-const BASE = import.meta.env.BASE_URL || '/';
+import { AboutHandheldModal } from './AboutHandheldModal';
 
 interface ModalShellProps {
   title: string;
@@ -298,66 +297,12 @@ export function MerchModal({
 export function AboutModal({
   locale,
   onClose,
-  onOpenContact,
 }: {
   locale: Locale;
   onClose: () => void;
-  onOpenContact: () => void;
+  onOpenContact?: () => void;
 }) {
-  return (
-    <ModalShell
-      title={locale === 'vi' ? 'VỀ DOM (PHÚ SỸ)' : 'ABOUT DOM (PHÚ SỸ)'}
-      subtitle={`“${siteProfile.tagline[locale]}” • ${siteProfile.location[locale]}`}
-      onClose={onClose}
-    >
-      <div className="space-y-4 text-sm leading-[1.65] text-[var(--dom-ink)] sm:text-base">
-        {/* Handcrafted Artist Intro Banner Card */}
-        <div className="flex flex-col items-center gap-4 rounded-xl border-2 border-[var(--dom-border)] bg-[var(--dom-canvas)] p-4 sm:flex-row">
-          <img
-            src={`${BASE}assets/ui/banner-about.webp`}
-            alt="Dom Pixel Artist"
-            className="pixelated h-auto w-full max-w-[240px] shrink-0 drop-shadow-[0_4px_0_rgba(92,36,12,0.45)]"
-          />
-          <div className="text-center sm:text-left">
-            <p className="font-pixel text-xl font-bold text-[var(--dom-accent-strong)]">
-              {locale === 'vi' ? 'Chuyện của những chấm nhỏ' : 'Stories of Tiny Dots'}
-            </p>
-            <p className="mt-1 text-xs font-medium text-[var(--dom-ink-muted)] sm:text-sm">
-              Pixel Artist • Storyteller • Game Enthusiast
-            </p>
-            <p className="font-mono-code mt-2 inline-block rounded-md border border-[var(--dom-border)] bg-[var(--dom-surface)] px-2.5 py-1 text-[11px] text-[var(--dom-ink-muted)]">
-              {siteProfile.location[locale]}
-            </p>
-          </div>
-        </div>
-
-        <div className="space-y-3.5 max-w-[65ch]">
-          {siteProfile.aboutParagraphs.map((p, idx) => (
-            <p key={idx}>{p[locale]}</p>
-          ))}
-        </div>
-
-        <div className="dom-bayer-seam my-2 opacity-60" aria-hidden="true" />
-
-        <div className="py-2 -my-2">
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playChime();
-              onClose();
-              onOpenContact();
-            }}
-            className="dom-btn-shell min-h-[44px]"
-          >
-            <span className="dom-btn-face dom-stamp-face font-pixel flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold">
-              <Mail className="h-4 w-4" />
-              <span>{locale === 'vi' ? 'Kết nối & Cà phê cùng Dom' : 'Connect with Dom'}</span>
-            </span>
-          </button>
-        </div>
-      </div>
-    </ModalShell>
-  );
+  return <AboutHandheldModal locale={locale} onClose={onClose} />;
 }
 
 export function ContactModal({ locale, onClose }: { locale: Locale; onClose: () => void }) {
