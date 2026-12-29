@@ -35,7 +35,7 @@ const MODE_CURTAIN_COLOR: Record<AppMode, string> = {
   title: '#291209',
   game: '#291209',
   gallery: '#4B2C1B',
-  shop: '#1E3148',
+  shop: '#5C240C',
 };
 
 function loadInitialTheme(): UiTheme {

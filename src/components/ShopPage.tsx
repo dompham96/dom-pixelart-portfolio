@@ -1,15 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react';
 import type { Locale, MerchItem, ShopCategory } from '../types/content';
 import { merchItems } from '../data';
 import { getArtworkImageUrl } from '../game/sprites/placeholderArt';
 import { soundEngine } from '../audio/SoundEngine';
-import {
-  PixelDitherArtwork,
-  PixelDitherBackdrop,
-  resolveStagePalette,
-  type StageOrigin,
-} from './PixelDitherStage';
+import '../styles/shop.css';
 
 interface ShopPageProps {
   locale: Locale;
@@ -18,20 +12,101 @@ interface ShopPageProps {
   onSwitchToGame: () => void;
 }
 
-type FilterCategory = 'all' | ShopCategory;
+interface ShopTabMeta {
+  id: ShopCategory;
+  num: string;
+  label: { vi: string; en: string };
+  tagline: { vi: string; en: string };
+  cta: { vi: string; en: string };
+  bannerDesktop: string;
+  bannerMobile: string;
+  focalPos: string;
+  openBg: string;
+  openInk: string;
+  openInkSoft: string;
+  badgeBg: string;
+  badgeInk: string;
+  btnEdge: string;
+  ditherColor: string;
+}
 
-const CATEGORY_TABS: Array<{ id: FilterCategory; label: { vi: string; en: string } }> = [
-  { id: 'all', label: { vi: 'Tất cả', en: 'All' } },
-  { id: 'merch', label: { vi: 'Merchandise', en: 'Merchandise' } },
-  { id: 'commission', label: { vi: 'Commission', en: 'Commission' } },
-  { id: 'collab', label: { vi: 'Collaboration', en: 'Collaboration' } },
+const BASE = import.meta.env.BASE_URL || '/';
+
+const SHOP_TABS: ShopTabMeta[] = [
+  {
+    id: 'merch',
+    num: '01',
+    label: { vi: 'MERCHANDISE', en: 'MERCHANDISE' },
+    tagline: {
+      vi: 'Postcard A5 giấy mỹ thuật C300 & ấn phẩm sưu tầm của Dom',
+      en: '300gsm matte A5 art postcards & collectible pixel goods',
+    },
+    cta: { vi: 'Đặt mua Postcard →', en: 'Order Postcards →' },
+    bannerDesktop: `${BASE}assets/shop/merch-desktop.webp`,
+    bannerMobile: `${BASE}assets/shop/merch-mobile.webp`,
+    focalPos: '50% 48%',
+    openBg: '#FBB871',
+    openInk: '#5C240C',
+    openInkSoft: '#7A3516',
+    badgeBg: '#5C240C',
+    badgeInk: '#FFF3E6',
+    btnEdge: '#2D1005',
+    ditherColor: '#5C240C',
+  },
+  {
+    id: 'commission',
+    num: '02',
+    label: { vi: 'COMMISSION', en: 'COMMISSION' },
+    tagline: {
+      vi: 'Đặt vẽ tranh kể chuyện cá nhân, nhân vật game & hoạt ảnh pixel',
+      en: 'Personal story illustrations, 2D game sprites & pixel animations',
+    },
+    cta: { vi: 'Gửi Brief Commission →', en: 'Request Commission →' },
+    bannerDesktop: `${BASE}assets/shop/commission-desktop.webp`,
+    bannerMobile: `${BASE}assets/shop/commission-mobile.webp`,
+    focalPos: '50% 42%',
+    openBg: '#B54E22',
+    openInk: '#FFF3E6',
+    openInkSoft: '#FFDAC0',
+    badgeBg: '#FBB871',
+    badgeInk: '#5C240C',
+    btnEdge: '#66280C',
+    ditherColor: '#472415',
+  },
+  {
+    id: 'collab',
+    num: '03',
+    label: { vi: 'COLLABORATION', en: 'COLLABORATION' },
+    tagline: {
+      vi: 'Đồng sáng tạo cùng Local Brand, quán cà phê, workshop & triển lãm',
+      en: 'Co-creating with local brands, cozy cafes, workshops & exhibitions',
+    },
+    cta: { vi: 'Trao đổi Hợp Tác →', en: 'Discuss Collaboration →' },
+    bannerDesktop: `${BASE}assets/shop/collab-desktop.webp`,
+    bannerMobile: `${BASE}assets/shop/collab-mobile.webp`,
+    focalPos: '47% 46%',
+    openBg: 'var(--shop-ticket-3-bg)',
+    openInk: '#FFF3E6',
+    openInkSoft: 'var(--shop-ticket-3-soft)',
+    badgeBg: '#FBB871',
+    badgeInk: '#5C240C',
+    btnEdge: '#2A0F04',
+    ditherColor: '#2E1106',
+  },
 ];
 
-const CATEGORY_SHORT_TAG: Record<ShopCategory, string> = {
-  merch: 'MERCH',
-  commission: 'COMM',
-  collab: 'COLLAB',
-};
+const BAYER_4 = [
+  [0, 8, 2, 10],
+  [12, 4, 14, 6],
+  [3, 11, 1, 9],
+  [15, 7, 13, 5],
+].map((row) => row.map((v) => (v + 0.5) / 16));
+
+function resolveInitialCategory(initialItemId?: string): ShopCategory {
+  if (!initialItemId) return 'merch';
+  const found = merchItems.find((item) => item.id === initialItemId);
+  return found?.category || 'merch';
+}
 
 export function ShopPage({
   locale,
@@ -39,327 +114,448 @@ export function ShopPage({
   onSelectItem,
   onSwitchToGame,
 }: ShopPageProps) {
-  const [filter, setFilter] = useState<FilterCategory>('all');
-  const [selectedId, setSelectedId] = useState<string>(
-    initialItemId || merchItems[0]?.id || ''
+  const [activeTabId, setActiveTabId] = useState<ShopCategory>(() =>
+    resolveInitialCategory(initialItemId)
   );
-  const [origin, setOrigin] = useState<StageOrigin>({ x: 0.78, y: 0.5 });
-  const railRef = useRef<HTMLDivElement | null>(null);
-  const [canScrollUp, setCanScrollUp] = useState(false);
-  const [canScrollDown, setCanScrollDown] = useState(false);
+  // Incrementing key forces squash-stretch & staggered card pop-in to replay cleanly
+  const [openPulse, setOpenPulse] = useState<number>(1);
 
-  useEffect(() => {
-    if (initialItemId) {
-      setFilter('all');
-      setSelectedId(initialItemId);
-    }
-  }, [initialItemId]);
+  const deckRef = useRef<HTMLDivElement | null>(null);
+  const panelRefs = useRef<Record<ShopCategory, HTMLElement | null>>({
+    merch: null,
+    commission: null,
+    collab: null,
+  });
+  const ditherCanvasRefs = useRef<Record<ShopCategory, HTMLCanvasElement | null>>({
+    merch: null,
+    commission: null,
+    collab: null,
+  });
+  const ditherRafRef = useRef<Record<ShopCategory, number | null>>({
+    merch: null,
+    commission: null,
+    collab: null,
+  });
 
-  const visibleItems = useMemo(() => {
-    if (filter === 'all') return merchItems;
-    return merchItems.filter((item) => (item.category || 'merch') === filter);
-  }, [filter]);
-
-  const activeItem = useMemo(() => {
-    return visibleItems.find((i) => i.id === selectedId) ?? visibleItems[0] ?? merchItems[0];
-  }, [visibleItems, selectedId]);
-
-  const activeImgUrl = getArtworkImageUrl(activeItem.proceduralKey, activeItem.src);
-  const activeCat: ShopCategory = activeItem.category || 'merch';
-
-  const palette = useMemo(
-    () => resolveStagePalette(activeItem.backdropColor, activeItem.accentColor || '#FBB871'),
-    [activeItem]
-  );
-
-  const syncScrollIndicators = useCallback(() => {
-    const el = railRef.current;
-    if (!el) return;
-    setCanScrollUp(el.scrollTop > 6);
-    setCanScrollDown(el.scrollTop + el.clientHeight < el.scrollHeight - 6);
+  const itemsByCategory = useMemo(() => {
+    const grouped: Record<ShopCategory, MerchItem[]> = {
+      merch: [],
+      commission: [],
+      collab: [],
+    };
+    merchItems.forEach((item) => {
+      const cat: ShopCategory = item.category || 'merch';
+      grouped[cat].push(item);
+    });
+    return grouped;
   }, []);
 
   useEffect(() => {
-    syncScrollIndicators();
-    window.addEventListener('resize', syncScrollIndicators);
-    return () => window.removeEventListener('resize', syncScrollIndicators);
-  }, [syncScrollIndicators, visibleItems.length]);
-
-  const updateOriginFromEvent = (event?: React.MouseEvent<HTMLButtonElement>) => {
-    if (!event) {
-      setOrigin({ x: 0.78, y: 0.5 });
-      return;
+    if (initialItemId) {
+      setActiveTabId(resolveInitialCategory(initialItemId));
+      setOpenPulse((n) => n + 1);
     }
-    const rect = event.currentTarget.getBoundingClientRect();
-    const cx = (rect.left + rect.width / 2) / Math.max(1, window.innerWidth);
-    const cy = (rect.top + rect.height / 2) / Math.max(1, window.innerHeight);
-    setOrigin({
-      x: Math.max(0.02, Math.min(0.98, cx)),
-      y: Math.max(0.02, Math.min(0.98, cy)),
+  }, [initialItemId]);
+
+  const playBayerDitherReveal = useCallback((tabId: ShopCategory, fillColor: string) => {
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const canvas = ditherCanvasRefs.current[tabId];
+    const deck = deckRef.current;
+    if (!canvas || !deck || reduced) return;
+
+    const existingRaf = ditherRafRef.current[tabId];
+    if (existingRaf !== null) {
+      window.cancelAnimationFrame(existingRaf);
+      ditherRafRef.current[tabId] = null;
+    }
+
+    const CELL = 3; // Exact 1:1 square 3x3 CSS px pixel cells (zero stretch during flex bounce!)
+    const deckRect = deck.getBoundingClientRect();
+    const isDesktop = window.innerWidth >= 768;
+    const panelEl = panelRefs.current[tabId];
+    const targetCssW = Math.ceil(
+      isDesktop ? Math.max(deckRect.width - 180, 420) : Math.max(deckRect.width, 320)
+    );
+    const targetCssH = Math.ceil(
+      isDesktop
+        ? Math.max(deckRect.height, 490)
+        : Math.max(panelEl?.scrollHeight || 620, 620)
+    );
+
+    const w = Math.ceil(targetCssW / CELL);
+    const h = Math.ceil(targetCssH / CELL);
+
+    canvas.width = w;
+    canvas.height = h;
+    canvas.style.width = `${w * CELL}px`;
+    canvas.style.height = `${h * CELL}px`;
+    canvas.style.opacity = '1';
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+
+    const start = performance.now();
+    const duration = 600;
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = fillColor;
+
+      for (let y = 0; y < h; y++) {
+        const bRow = BAYER_4[y & 3];
+        const ny = y / h;
+        for (let x = 0; x < w; x++) {
+          const nx = x / w;
+          const wave = nx * 0.68 + ny * 0.32;
+          const localP = Math.max(0, Math.min(1, t * 1.55 - wave * 0.55));
+          if (1 - localP > bRow[x & 3]) {
+            ctx.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+
+      if (t < 1) {
+        ditherRafRef.current[tabId] = window.requestAnimationFrame(step);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+        canvas.style.opacity = '0';
+        ditherRafRef.current[tabId] = null;
+      }
+    };
+
+    ditherRafRef.current[tabId] = window.requestAnimationFrame(step);
+  }, []);
+
+  // Trigger Bayer 4x4 square pixel dither on initial mount & every tab switch
+  useEffect(() => {
+    const tabMeta = SHOP_TABS.find((t) => t.id === activeTabId);
+    if (!tabMeta) return;
+    const raf = window.requestAnimationFrame(() => {
+      playBayerDitherReveal(tabMeta.id, tabMeta.ditherColor);
     });
+    return () => window.cancelAnimationFrame(raf);
+  }, [activeTabId, openPulse, playBayerDitherReveal]);
+
+  // Cancel any active dither animations on unmount
+  useEffect(() => {
+    return () => {
+      (Object.keys(ditherRafRef.current) as ShopCategory[]).forEach((key) => {
+        const id = ditherRafRef.current[key];
+        if (id !== null) window.cancelAnimationFrame(id);
+      });
+    };
+  }, []);
+
+  const handleSelectTab = (tabId: ShopCategory) => {
+    if (tabId === activeTabId) return;
+    soundEngine.playBubblePop();
+    setActiveTabId(tabId);
+    setOpenPulse((n) => n + 1);
   };
 
-  const handleSelectItem = (item: MerchItem, event?: React.MouseEvent<HTMLButtonElement>) => {
-    if (item.id === activeItem.id) return;
-    updateOriginFromEvent(event);
-    setSelectedId(item.id);
-    soundEngine.playChime();
-  };
-
-  const handleFilterChange = (
-    nextFilter: FilterCategory,
-    event: React.MouseEvent<HTMLButtonElement>
-  ) => {
-    if (nextFilter === filter) return;
-    updateOriginFromEvent(event);
-    setFilter(nextFilter);
-    const nextList =
-      nextFilter === 'all'
-        ? merchItems
-        : merchItems.filter((item) => (item.category || 'merch') === nextFilter);
-    if (nextList[0]) setSelectedId(nextList[0].id);
-    soundEngine.playChime();
-  };
-
-  // Keyboard navigation across Shop stages
+  // Keyboard arrow navigation across the 3 ticket tabs
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (visibleItems.length <= 1) return;
-      const curIdx = visibleItems.findIndex((i) => i.id === activeItem.id);
-      if (e.code === 'ArrowRight' || e.code === 'ArrowDown') {
-        const next = visibleItems[(curIdx + 1) % visibleItems.length];
-        if (next) setSelectedId(next.id);
-      } else if (e.code === 'ArrowLeft' || e.code === 'ArrowUp') {
-        const prev = visibleItems[(curIdx - 1 + visibleItems.length) % visibleItems.length];
-        if (prev) setSelectedId(prev.id);
+      const curIdx = SHOP_TABS.findIndex((t) => t.id === activeTabId);
+      if (e.code === 'ArrowRight') {
+        const next = SHOP_TABS[(curIdx + 1) % SHOP_TABS.length];
+        if (next) handleSelectTab(next.id);
+      } else if (e.code === 'ArrowLeft') {
+        const prev = SHOP_TABS[(curIdx - 1 + SHOP_TABS.length) % SHOP_TABS.length];
+        if (prev) handleSelectTab(prev.id);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [visibleItems, activeItem.id]);
-
-  const scrollRail = (delta: number) => {
-    railRef.current?.scrollBy({ top: delta, behavior: 'smooth' });
-  };
+  }, [activeTabId]);
 
   return (
-    <main className="relative min-h-dvh w-full overflow-x-hidden">
-      {/* Full-viewport Bayer 4x4 Pixel Dithering Ripple Backdrop */}
-      <PixelDitherBackdrop color={palette.bg} origin={origin} pixelSize={3} durationMs={1100} />
-
-      {/* Frameless Open-Stage Foreground */}
-      <div
-        className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col justify-between px-3 pb-6 pt-3.5 sm:px-7 sm:pb-8 sm:pt-5 lg:px-10"
-        style={{ color: palette.ink }}
-      >
-        {/* Minimal Floating Header + Category Filter Pills (leaves clearance for #hud-menu-btn) */}
-        <header className="flex flex-wrap items-center justify-between gap-2.5 pr-14 sm:pr-16">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <button
-              id="shop-back-game-btn"
-              type="button"
-              onClick={onSwitchToGame}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition hover:scale-105 active:scale-95 sm:text-sm"
-              style={{
-                backgroundColor: palette.chipBg,
-                color: palette.ink,
-              }}
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>{locale === 'vi' ? 'Về Game' : 'Back to RPG'}</span>
-            </button>
-
-            {/* Frameless Category Pills directly on background */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {CATEGORY_TABS.map((tab) => {
-                const isSelected = filter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    data-shop-filter={tab.id}
-                    onClick={(e) => handleFilterChange(tab.id, e)}
-                    className="min-h-[34px] cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition hover:scale-105 active:scale-95"
-                    style={{
-                      backgroundColor: isSelected ? palette.accent : palette.chipBg,
-                      color: isSelected ? '#291209' : palette.ink,
-                    }}
-                  >
-                    {tab.label[locale]}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </header>
-
-        {/* FRAMELESS 2-PART LEVEL-SELECT STAGE */}
-        <div className="my-auto flex flex-1 flex-col items-center justify-center gap-5 py-3 lg:grid lg:grid-cols-[minmax(0,1fr)_286px] lg:items-center lg:gap-8 lg:py-4">
-          {/* LEFT (Desktop) / TOP (Mobile): Title ABOVE + Maximum-Size Uncropped Item Preview */}
-          <section className="flex w-full flex-col items-center justify-center text-center">
-            {/* Item Title ABOVE Preview (custom logo image when present, clean default font otherwise) */}
-            <div className="mb-3 flex min-h-[52px] flex-col items-center justify-center sm:mb-4">
-              <div
-                className="font-mono-code mb-1 text-[11px] font-bold uppercase tracking-[0.18em]"
-                style={{ color: palette.accent }}
-              >
-                {activeItem.stageCode ? `${activeItem.stageCode} • ` : ''}
-                {activeItem.format[locale]}
-              </div>
-              {activeItem.titleLogoSrc ? (
-                <img
-                  src={activeItem.titleLogoSrc}
-                  alt={activeItem.title[locale]}
-                  draggable={false}
-                  className="pixelated max-h-14 w-auto object-contain sm:max-h-16"
-                />
-              ) : (
-                <h1
-                  className="text-2xl font-bold tracking-tight sm:text-4xl lg:text-[40px] lg:leading-tight"
-                  style={{ color: palette.ink }}
-                >
-                  {activeItem.title[locale]}
-                </h1>
-              )}
-            </div>
-
-            {/* Uncropped, Frameless Stage Preview (Click to open Item Detail Popup) */}
-            <button
-              id="shop-active-item"
-              type="button"
-              onClick={() => {
-                soundEngine.playChime();
-                onSelectItem(activeItem);
-              }}
-              aria-label={
-                locale === 'vi'
-                  ? `Xem chi tiết ${activeItem.title.vi}`
-                  : `View details for ${activeItem.title.en}`
-              }
-              className="group relative flex w-full cursor-pointer items-center justify-center focus:outline-none"
-            >
-              <PixelDitherArtwork
-                src={activeImgUrl}
-                alt={activeItem.title[locale]}
-                durationMs={900}
-                className="h-[44dvh] max-h-[420px] w-full max-w-[94vw] transition-transform duration-200 group-hover:scale-[1.02] sm:h-[54dvh] sm:max-h-[520px] lg:h-[64dvh] lg:max-h-[600px] lg:max-w-[780px]"
-              />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playChime();
-                onSelectItem(activeItem);
-              }}
-              className="mt-3 cursor-pointer text-xs font-semibold underline decoration-dotted underline-offset-4 transition hover:opacity-100 sm:mt-4 sm:text-sm"
-              style={{ color: palette.accent }}
-            >
-              {locale === 'vi'
-                ? 'Bấm vào sản phẩm để xem chi tiết & đặt hàng'
-                : 'Click item to view details & inquire'}
-            </button>
-          </section>
-
-          {/* RIGHT (Desktop: 2-Column Scrollable Large Square Rail, Scrollbar Hidden) / BOTTOM (Mobile: Uniform Square Grid) */}
-          <aside
-            aria-label={locale === 'vi' ? 'Danh sách sản phẩm & dịch vụ' : 'Shop Stages'}
-            className="relative flex w-full flex-col items-center lg:h-[72dvh] lg:max-h-[620px] lg:justify-center"
+    <main className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-x-hidden bg-[var(--dom-canvas)] px-3 py-4 text-[var(--dom-ink)] sm:px-6 sm:py-5">
+      {/* Top Header Bar (leaves clearance on right for #hud-menu-btn) */}
+      <header className="mb-3 flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-3 pr-14 sm:mb-4 sm:pr-16">
+        <div className="flex items-center gap-3.5">
+          <button
+            id="shop-back-game-btn"
+            type="button"
+            onClick={() => {
+              soundEngine.playButtonClick();
+              onSwitchToGame();
+            }}
+            className="shop-px-btn"
+            style={{ ['--px-edge' as string]: '#2B1005' }}
           >
-            {canScrollUp && (
-              <button
-                type="button"
-                onClick={() => scrollRail(-220)}
-                aria-label="Scroll shop items up"
-                className="mb-1 hidden h-7 w-7 cursor-pointer items-center justify-center rounded-full transition hover:scale-110 lg:flex"
-                style={{ backgroundColor: palette.chipBg, color: palette.ink }}
-              >
-                <ChevronUp className="h-4 w-4" />
-              </button>
-            )}
+            <span className="shop-px-btn-face shop-notch-sm min-h-[40px] bg-[#5C240C] px-4 py-1.5 text-base text-[#FFF3E6] hover:bg-[#BF5C30]">
+              {locale === 'vi' ? '← Về Game' : '← Back to RPG'}
+            </span>
+          </button>
 
-            <div
-              ref={railRef}
-              onScroll={syncScrollIndicators}
-              className="dom-no-scrollbar w-full overflow-x-visible lg:max-h-full lg:overflow-y-auto lg:px-3 lg:py-4"
-            >
-              <div className="grid grid-cols-3 place-items-center gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-2 lg:gap-4">
-                {visibleItems.map((item) => {
-                  const thumbUrl = getArtworkImageUrl(item.proceduralKey, item.src);
-                  const isSelected = item.id === activeItem.id;
-                  const itemCat: ShopCategory = item.category || 'merch';
-                  const itemAccent = item.accentColor || '#FBB871';
-                  const itemBg = item.backdropColor || '#291209';
-
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      data-shop-thumb={item.id}
-                      onClick={(e) => handleSelectItem(item, e)}
-                      aria-label={item.title[locale]}
-                      aria-pressed={isSelected}
-                      title={item.title[locale]}
-                      className={`group relative aspect-square w-full max-w-[106px] shrink-0 cursor-pointer overflow-hidden rounded-xl transition-all duration-200 focus:outline-none sm:max-w-[116px] lg:h-[118px] lg:w-[118px] lg:max-w-none ${
-                        isSelected
-                          ? 'z-10 scale-[1.06] opacity-100'
-                          : 'opacity-78 hover:scale-[1.03] hover:opacity-100'
-                      }`}
-                      style={{
-                        backgroundColor: itemBg,
-                        boxShadow: isSelected
-                          ? `0 0 0 3px ${palette.accent}, 0 12px 26px rgba(0,0,0,0.44)`
-                          : '0 6px 16px rgba(0,0,0,0.34)',
-                      }}
-                    >
-                      <img
-                        src={thumbUrl}
-                        alt={item.title[locale]}
-                        draggable={false}
-                        className="pixelated h-full w-full object-cover"
-                      />
-                      {/* Stage-select corner badges */}
-                      {item.stageCode && (
-                        <span className="font-mono-code absolute left-1.5 top-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[9px] font-bold text-[#FFF5EA]">
-                          {item.stageCode}
-                        </span>
-                      )}
-                      <span
-                        className="font-mono-code absolute bottom-1.5 right-1.5 rounded px-1.5 py-0.5 text-[8px] font-bold text-[#291209]"
-                        style={{ backgroundColor: itemAccent }}
-                      >
-                        {CATEGORY_SHORT_TAG[itemCat]}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {canScrollDown && (
-              <button
-                type="button"
-                onClick={() => scrollRail(220)}
-                aria-label="Scroll shop items down"
-                className="mt-1 hidden h-7 w-7 cursor-pointer items-center justify-center rounded-full transition hover:scale-110 lg:flex"
-                style={{ backgroundColor: palette.chipBg, color: palette.ink }}
-              >
-                <ChevronDown className="h-4 w-4" />
-              </button>
-            )}
-          </aside>
+          <h1 className="font-pixel text-3xl font-bold tracking-wide text-[var(--dom-ink)] sm:text-4xl">
+            DOM SHOP
+          </h1>
         </div>
+      </header>
 
-        {/* Clean Minimal Footer Hint */}
-        <footer className="hidden items-center justify-between text-[11px] opacity-65 sm:flex">
-          <span>
-            {locale === 'vi'
-              ? 'Chọn ô màn chơi để xem trước • Merch, Commission & Collaboration'
-              : 'Pick a stage tile to preview • Merch, Commission & Collaboration'}
-          </span>
-          <span>{CATEGORY_SHORT_TAG[activeCat]}</span>
-        </footer>
+      {/* Interlocked 3-Ticket Pixel Accordion Deck (4-2-1-2-4 Corners + Animated Spines) */}
+      <div
+        ref={deckRef}
+        id="shop-ticket-deck"
+        className="shop-ticket-deck"
+        role="tablist"
+        aria-label={locale === 'vi' ? 'Danh mục Dom Shop' : 'Dom Shop Categories'}
+      >
+        {SHOP_TABS.map((tab) => {
+          const isOpen = tab.id === activeTabId;
+          const items = itemsByCategory[tab.id];
+          const gridCols =
+            items.length >= 4
+              ? 'grid-cols-2 sm:grid-cols-3'
+              : items.length === 2
+                ? 'grid-cols-1 sm:grid-cols-2'
+                : 'grid-cols-1';
+
+          return (
+            <section
+              key={tab.id}
+              ref={(el) => {
+                panelRefs.current[tab.id] = el;
+              }}
+              data-tab-id={tab.id}
+              role="tab"
+              aria-selected={isOpen}
+              tabIndex={0}
+              onClick={() => handleSelectTab(tab.id)}
+              onMouseEnter={() => {
+                if (!isOpen) soundEngine.playBlip();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleSelectTab(tab.id);
+                }
+              }}
+              className={`shop-ticket-panel ${isOpen ? 'is-open just-opened' : ''}`}
+              style={{ backgroundColor: tab.openBg }}
+            >
+              {/* Animated Lossless Pixel Banner (Visible ONLY on collapsed spines!) */}
+              <picture className="shop-ticket-bg-picture">
+                <source media="(min-width: 768px)" srcSet={tab.bannerDesktop} />
+                <img
+                  src={tab.bannerMobile}
+                  alt={tab.label[locale]}
+                  className="shop-ticket-bg-img pixelated"
+                  style={{ objectPosition: tab.focalPos }}
+                  draggable={false}
+                />
+              </picture>
+
+              {/* Warm Readability Scrim over collapsed animated spine */}
+              <div className="shop-ticket-scrim" aria-hidden="true" />
+
+              {/* Exact 1:1 Square 3x3px Bayer 4x4 Pixel Dither Overlay */}
+              <canvas
+                ref={(el) => {
+                  ditherCanvasRefs.current[tab.id] = el;
+                }}
+                aria-hidden="true"
+                className="pixelated pointer-events-none absolute left-0 top-0 z-30 opacity-0"
+              />
+
+              {/* COLLAPSED SPINE (White Drop-Shadow Typography over Animated Banner) */}
+              <div className="shop-ticket-spine">
+                <div className="shop-spine-title-wrap flex items-center gap-2.5 md:flex-col">
+                  <span className="shop-spine-vertical-title shop-banner-text-lg font-pixel text-2xl font-bold tracking-wider md:text-3xl">
+                    {tab.label[locale]}
+                  </span>
+                </div>
+
+                <div className="shop-banner-text-sm flex items-center gap-2 md:flex-col md:gap-1">
+                  <span className="font-pixel text-xl font-bold">{tab.num}</span>
+                  <span className="text-lg font-bold md:hidden">+</span>
+                </div>
+              </div>
+
+              {/* EXPANDED BODY (Clean #02 Caramel Macchiato Color Slab) */}
+              <div className="shop-ticket-body-wrap">
+                <div
+                  className="shop-ticket-body relative z-10 flex flex-col justify-between p-4 sm:p-5 md:px-6 md:py-5"
+                  style={{ color: tab.openInk }}
+                >
+                  {/* Clean Editorial Header */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className="shop-notch-sm px-2.5 py-0.5 text-xs font-bold sm:text-sm"
+                          style={{
+                            backgroundColor: tab.badgeBg,
+                            color: tab.badgeInk,
+                          }}
+                        >
+                          {tab.num}
+                        </span>
+                        <span className="text-xs font-bold uppercase tracking-widest opacity-85 sm:text-sm">
+                          {items.length} {locale === 'vi' ? 'mục' : 'items'}
+                        </span>
+                      </div>
+                      <h2 className="font-pixel mt-0.5 text-2xl font-bold tracking-wide sm:text-3xl">
+                        {tab.label[locale]}
+                      </h2>
+                      <p
+                        className="text-sm sm:text-base"
+                        style={{ color: tab.openInkSoft }}
+                      >
+                        {tab.tagline[locale]}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Product Cards Grid (2-1-2 Pixel Corner Rhythm + 3D Drop Shadow) */}
+                  <div
+                    key={isOpen ? `${tab.id}-${openPulse}` : tab.id}
+                    className={`shop-no-scrollbar mt-3 grid flex-1 content-start gap-2.5 overflow-y-auto pb-1.5 pr-0.5 ${gridCols}`}
+                  >
+                    {items.map((item, itemIdx) => {
+                      const imgUrl = getArtworkImageUrl(item.proceduralKey, item.src);
+                      const isSingle = items.length === 1;
+                      const isPair = items.length === 2;
+
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            soundEngine.playButtonClick();
+                            onSelectItem(item);
+                          }}
+                          className={`shop-px-card group ${isOpen ? 'shop-card-enter' : ''}`}
+                          style={
+                            isOpen
+                              ? { animationDelay: `${120 + itemIdx * 55}ms` }
+                              : undefined
+                          }
+                        >
+                          <div
+                            className={`shop-px-card-face shop-notch-md flex flex-col ${
+                              isSingle ? 'p-4' : isPair ? 'p-3' : 'p-2'
+                            }`}
+                          >
+                            <div
+                              className={
+                                isSingle
+                                  ? 'flex flex-col gap-4 sm:flex-row sm:items-center'
+                                  : isPair
+                                    ? 'flex flex-col gap-2'
+                                    : 'flex flex-col gap-1'
+                              }
+                            >
+                              <div
+                                className={`shop-notch-sm relative flex items-center justify-center bg-[#3A1B0E] ${
+                                  isSingle
+                                    ? 'h-[155px] w-full shrink-0 p-3 sm:h-[184px] sm:w-[240px]'
+                                    : isPair
+                                      ? 'h-[136px] w-full p-2 sm:h-[156px]'
+                                      : 'aspect-[4/3] w-full p-1.5 md:aspect-auto md:h-[94px]'
+                                }`}
+                              >
+                                <img
+                                  src={imgUrl}
+                                  alt={item.title[locale]}
+                                  className="pixelated h-full w-full object-contain transition-transform duration-200 group-hover:scale-105"
+                                  draggable={false}
+                                />
+                                {item.stageCode && (
+                                  <span className="shop-notch-sm absolute left-1.5 top-1.5 bg-[#FBB871] px-1.5 py-0.5 text-[11px] font-bold text-[#5C240C]">
+                                    {item.stageCode}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <div
+                                  className={`truncate font-bold leading-snug ${
+                                    items.length >= 4
+                                      ? 'text-sm sm:text-base'
+                                      : 'text-base sm:text-lg'
+                                  }`}
+                                >
+                                  {item.title[locale]}
+                                </div>
+                                <div className="text-[11px] leading-tight text-[#8C4D2E] sm:text-xs">
+                                  {item.format[locale]}
+                                </div>
+                                {items.length <= 2 && item.description && (
+                                  <p className="mt-1 line-clamp-2 text-xs text-[#7A3516] sm:text-sm">
+                                    {item.description[locale]}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Bottom Ticket Action Bar with Chunky 3D Pixel-Bevel CTA Button */}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                    <span className="text-sm font-bold opacity-80">
+                      {locale === 'vi'
+                        ? 'Bấm vào từng thẻ để xem thông tin chi tiết'
+                        : 'Click any card to inspect details'}
+                    </span>
+
+                    {items[0] && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          soundEngine.playButtonClick();
+                          onSelectItem(items[0]);
+                        }}
+                        className="shop-px-btn"
+                        style={{ ['--px-edge' as string]: tab.btnEdge }}
+                      >
+                        <span
+                          className="shop-px-btn-face shop-notch-sm min-h-[44px] px-5 py-2 text-base sm:text-lg"
+                          style={{
+                            backgroundColor: tab.badgeBg,
+                            color: tab.badgeInk,
+                          }}
+                        >
+                          {tab.cta[locale]}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      {/* Subtle Footer Hint */}
+      <p className="mt-3 text-center text-sm tracking-wide text-[var(--dom-ink-muted)] sm:text-base">
+        {locale === 'vi'
+          ? 'Bấm vào từng vé để xổ danh mục · Bấm vào từng món để xem chi tiết'
+          : 'Click any ticket tab to bounce open · Click any card for details'}
+      </p>
+
+      {/* Cozy Retro CRT Glass Overlay (Unifies Shop Stage w/ Welcome & Loading) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
+        style={{ opacity: 0.34 }}
+      >
+        <div className="shop-crt-scanlines absolute inset-0" />
+        <div className="shop-crt-beam absolute inset-x-0 top-0" />
+        <div className="shop-crt-vignette absolute inset-0" />
       </div>
     </main>
   );

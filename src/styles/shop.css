@@ -1,0 +1,520 @@
+/* ============================================================================
+   DOM SHOP — INTERLOCKED 4-2-1-2-4 PIXEL TICKET ACCORDION & TACTILE 3D BUTTONS
+   Matches Dom's #02 Caramel Macchiato theme (Light #FFF3E6 / Dark #472415)
+   ============================================================================ */
+
+:root,
+[data-theme='light'] {
+  --shop-ticket-3-bg: #5c240c;
+  --shop-ticket-3-soft: #ffdac0;
+  --shop-deck-shadow: rgba(58, 22, 8, 0.28);
+}
+
+[data-theme='dark'] {
+  --shop-ticket-3-bg: #6f351b;
+  --shop-ticket-3-soft: #ffe4cc;
+  --shop-deck-shadow: rgba(16, 6, 2, 0.54);
+}
+
+.shop-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.shop-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* White Typography + Stepped Pixel Drop Shadow over Collapsed Animated Banners */
+.shop-banner-text-lg {
+  color: #fffdf9;
+  text-shadow:
+    0 3px 0 rgba(32, 12, 5, 0.94),
+    2px 3px 0 rgba(32, 12, 5, 0.88),
+    -1px 0 0 rgba(32, 12, 5, 0.55),
+    0 6px 14px rgba(20, 7, 2, 0.65);
+}
+
+.shop-banner-text-sm {
+  color: #fffdf9;
+  text-shadow:
+    0 2px 0 rgba(32, 12, 5, 0.94),
+    1px 2px 0 rgba(32, 12, 5, 0.85),
+    0 4px 10px rgba(20, 7, 2, 0.6);
+}
+
+/* ============================================================================
+   PIXEL CORNER RHYTHMS:
+   - Large Ticket Frames: 4-2-1-2-4 (u=2px -> R=18px)
+   - Medium Product Cards: 2-1-2    (u=2px -> R=8px)
+   - Small Buttons & Badges: 1-1    (u=2px -> R=4px)
+   ============================================================================ */
+.shop-notch-md {
+  clip-path: polygon(
+    0px 8px, 2px 8px, 2px 4px, 4px 4px, 4px 2px, 8px 2px, 8px 0px,
+    calc(100% - 8px) 0px, calc(100% - 8px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 8px, 100% 8px,
+    100% calc(100% - 8px), calc(100% - 2px) calc(100% - 8px), calc(100% - 2px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 2px), calc(100% - 8px) calc(100% - 2px), calc(100% - 8px) 100%,
+    8px 100%, 8px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 4px), 2px calc(100% - 4px), 2px calc(100% - 8px), 0px calc(100% - 8px)
+  );
+}
+
+.shop-notch-sm {
+  clip-path: polygon(
+    0px 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0px,
+    calc(100% - 4px) 0px, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%,
+    4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0px calc(100% - 4px)
+  );
+}
+
+/* ============================================================================
+   CHUNKY 3D TACTILE PIXEL BUTTONS (Zero-Clip Drop-Edge + Inner Specular Bevel)
+   ============================================================================ */
+.shop-px-btn {
+  display: inline-flex;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  --px-edge: #2c1106;
+  filter: drop-shadow(0 5px 0 var(--px-edge));
+  transition:
+    transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 150ms ease;
+}
+
+.shop-px-btn:hover {
+  transform: translateY(-2px);
+  filter: drop-shadow(0 7px 0 var(--px-edge));
+}
+
+.shop-px-btn:active {
+  transform: translateY(3px);
+  filter: drop-shadow(0 2px 0 var(--px-edge));
+}
+
+.shop-px-btn-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-weight: 700;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 253, 249, 0.42),
+    inset 0 -4px 0 rgba(36, 14, 5, 0.34),
+    inset 2px 0 0 rgba(255, 253, 249, 0.2),
+    inset -2px 0 0 rgba(36, 14, 5, 0.22);
+  transition: background-color 140ms ease, filter 140ms ease;
+}
+
+.shop-px-btn:hover .shop-px-btn-face {
+  filter: brightness(1.06);
+}
+
+/* Chunky 3D Pixel Card Wrapper (Drop-shadow outside 2-1-2 clip-path) */
+.shop-px-card {
+  display: flex;
+  width: 100%;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  filter: drop-shadow(0 5px 0 rgba(42, 16, 6, 0.38));
+  transition:
+    transform 170ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 170ms ease;
+}
+
+.shop-px-card:hover {
+  transform: translateY(-3px);
+  filter: drop-shadow(0 8px 0 rgba(42, 16, 6, 0.44));
+}
+
+.shop-px-card:active {
+  transform: translateY(2px);
+  filter: drop-shadow(0 2px 0 rgba(42, 16, 6, 0.38));
+}
+
+.shop-px-card-face {
+  width: 100%;
+  background-color: #fffdf9;
+  color: #5c240c;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -3px 0 rgba(92, 36, 12, 0.16);
+}
+
+/* ============================================================================
+   INTERLOCKED 3-TICKET PIXEL ACCORDION DECK
+   ============================================================================ */
+.shop-ticket-deck {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1120px;
+  gap: 0;
+  filter: drop-shadow(0 16px 26px var(--shop-deck-shadow));
+}
+
+@media (min-width: 768px) {
+  .shop-ticket-deck {
+    flex-direction: row;
+    height: min(604px, calc(100dvh - 122px));
+    min-height: 492px;
+  }
+}
+
+.shop-ticket-panel {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    flex-grow 640ms cubic-bezier(0.34, 1.34, 0.64, 1),
+    flex-basis 540ms cubic-bezier(0.34, 1.44, 0.64, 1),
+    background-color 220ms ease,
+    transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: flex-grow, flex-basis, transform;
+}
+
+/* Animated Banner Background Layer — visible ONLY on collapsed spines */
+.shop-ticket-bg-picture {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 280ms ease;
+}
+
+.shop-ticket-panel.is-open .shop-ticket-bg-picture {
+  opacity: 0;
+}
+
+.shop-ticket-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.78) contrast(1.04);
+  transition: transform 640ms cubic-bezier(0.34, 1.32, 0.64, 1), filter 300ms ease;
+}
+
+.shop-ticket-panel:not(.is-open):hover .shop-ticket-bg-img {
+  transform: scale(1.06);
+  filter: brightness(0.86) contrast(1.04);
+}
+
+.shop-ticket-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(28, 11, 5, 0.58) 0%,
+    rgba(28, 11, 5, 0.3) 48%,
+    rgba(28, 11, 5, 0.6) 100%
+  );
+  transition: opacity 300ms ease;
+}
+
+.shop-ticket-panel:not(.is-open):hover .shop-ticket-scrim {
+  opacity: 0.8;
+}
+
+.shop-ticket-panel.is-open .shop-ticket-scrim {
+  opacity: 0;
+}
+
+/* ============================================================================
+   DESKTOP GEOMETRY (>= 768px) — 4-2-1-2-4 OUTER CORNERS & SEAM SCOOPS
+   ============================================================================ */
+@media (min-width: 768px) {
+  .shop-ticket-panel {
+    height: 100%;
+    flex: 0 0 98px;
+  }
+
+  .shop-ticket-panel:first-child {
+    clip-path: polygon(
+      0px 18px, 2px 18px, 2px 10px, 4px 10px, 4px 6px, 6px 6px, 6px 4px, 10px 4px, 10px 2px, 18px 2px, 18px 0px,
+      calc(100% - 18px) 0px, calc(100% - 18px) 8px, calc(100% - 16px) 8px, calc(100% - 16px) 12px, calc(100% - 14px) 12px, calc(100% - 14px) 14px, calc(100% - 12px) 14px, calc(100% - 12px) 16px, calc(100% - 8px) 16px, calc(100% - 8px) 18px, 100% 18px,
+      100% calc(100% - 18px), calc(100% - 8px) calc(100% - 18px), calc(100% - 8px) calc(100% - 16px), calc(100% - 12px) calc(100% - 16px), calc(100% - 12px) calc(100% - 14px), calc(100% - 14px) calc(100% - 14px), calc(100% - 14px) calc(100% - 12px), calc(100% - 16px) calc(100% - 12px), calc(100% - 16px) calc(100% - 8px), calc(100% - 18px) calc(100% - 8px), calc(100% - 18px) 100%,
+      18px 100%, 18px calc(100% - 2px), 10px calc(100% - 2px), 10px calc(100% - 4px), 6px calc(100% - 4px), 6px calc(100% - 6px), 4px calc(100% - 6px), 4px calc(100% - 10px), 2px calc(100% - 10px), 2px calc(100% - 18px), 0px calc(100% - 18px)
+    );
+  }
+
+  .shop-ticket-panel:not(:first-child):not(:last-child) {
+    clip-path: polygon(
+      0px 18px, 8px 18px, 8px 16px, 12px 16px, 12px 14px, 14px 14px, 14px 12px, 16px 12px, 16px 8px, 18px 8px, 18px 0px,
+      calc(100% - 18px) 0px, calc(100% - 18px) 8px, calc(100% - 16px) 8px, calc(100% - 16px) 12px, calc(100% - 14px) 12px, calc(100% - 14px) 14px, calc(100% - 12px) 14px, calc(100% - 12px) 16px, calc(100% - 8px) 16px, calc(100% - 8px) 18px, 100% 18px,
+      100% calc(100% - 18px), calc(100% - 8px) calc(100% - 18px), calc(100% - 8px) calc(100% - 16px), calc(100% - 12px) calc(100% - 16px), calc(100% - 12px) calc(100% - 14px), calc(100% - 14px) calc(100% - 14px), calc(100% - 14px) calc(100% - 12px), calc(100% - 16px) calc(100% - 12px), calc(100% - 16px) calc(100% - 8px), calc(100% - 18px) calc(100% - 8px), calc(100% - 18px) 100%,
+      18px 100%, 18px calc(100% - 8px), 16px calc(100% - 8px), 16px calc(100% - 12px), 14px calc(100% - 12px), 14px calc(100% - 14px), 12px calc(100% - 14px), 12px calc(100% - 16px), 8px calc(100% - 16px), 8px calc(100% - 18px), 0px calc(100% - 18px)
+    );
+  }
+
+  .shop-ticket-panel:last-child {
+    clip-path: polygon(
+      0px 18px, 8px 18px, 8px 16px, 12px 16px, 12px 14px, 14px 14px, 14px 12px, 16px 12px, 16px 8px, 18px 8px, 18px 0px,
+      calc(100% - 18px) 0px, calc(100% - 18px) 2px, calc(100% - 10px) 2px, calc(100% - 10px) 4px, calc(100% - 6px) 4px, calc(100% - 6px) 6px, calc(100% - 4px) 6px, calc(100% - 4px) 10px, calc(100% - 2px) 10px, calc(100% - 2px) 18px, 100% 18px,
+      100% calc(100% - 18px), calc(100% - 2px) calc(100% - 18px), calc(100% - 2px) calc(100% - 10px), calc(100% - 4px) calc(100% - 10px), calc(100% - 4px) calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) calc(100% - 4px), calc(100% - 10px) calc(100% - 4px), calc(100% - 10px) calc(100% - 2px), calc(100% - 18px) calc(100% - 2px), calc(100% - 18px) 100%,
+      18px 100%, 18px calc(100% - 8px), 16px calc(100% - 8px), 16px calc(100% - 12px), 14px calc(100% - 12px), 14px calc(100% - 14px), 12px calc(100% - 14px), 12px calc(100% - 16px), 8px calc(100% - 16px), 8px calc(100% - 18px), 0px calc(100% - 18px)
+    );
+  }
+
+  .shop-ticket-panel:not(.is-open):hover {
+    flex-basis: 178px;
+  }
+
+  .shop-ticket-panel.is-open {
+    flex: 1 1 0%;
+    cursor: default;
+  }
+
+  .shop-ticket-panel:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 22px;
+    bottom: 22px;
+    width: 3px;
+    background: repeating-linear-gradient(
+      180deg,
+      rgba(255, 243, 230, 0.62) 0px,
+      rgba(255, 243, 230, 0.62) 6px,
+      transparent 6px,
+      transparent 12px
+    );
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .shop-ticket-spine {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 36px 10px 26px;
+    opacity: 1;
+    transform: translateX(0);
+    transition:
+      opacity 200ms ease 120ms,
+      transform 340ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  .shop-ticket-panel.is-open .shop-ticket-spine {
+    opacity: 0;
+    transform: translateX(-18px);
+    pointer-events: none;
+    transition: opacity 140ms ease, transform 220ms ease;
+  }
+
+  .shop-spine-title-wrap {
+    transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .shop-ticket-panel:not(.is-open):hover .shop-spine-title-wrap {
+    transform: translateY(-6px);
+  }
+
+  .shop-spine-vertical-title {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+  }
+
+  .shop-ticket-body-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease;
+  }
+
+  .shop-ticket-panel.is-open .shop-ticket-body-wrap {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 280ms ease 110ms;
+  }
+
+  .shop-ticket-body {
+    height: 100%;
+    width: 100%;
+    min-width: 500px;
+  }
+}
+
+/* ============================================================================
+   MOBILE GEOMETRY (< 768px) — 4-2-1-2-4 STACKED VERTICAL TICKETS
+   ============================================================================ */
+@media (max-width: 767px) {
+  .shop-ticket-panel {
+    width: 100%;
+  }
+
+  .shop-ticket-panel:first-child {
+    clip-path: polygon(
+      0px 18px, 2px 18px, 2px 10px, 4px 10px, 4px 6px, 6px 6px, 6px 4px, 10px 4px, 10px 2px, 18px 2px, 18px 0px,
+      calc(100% - 18px) 0px, calc(100% - 18px) 2px, calc(100% - 10px) 2px, calc(100% - 10px) 4px, calc(100% - 6px) 4px, calc(100% - 6px) 6px, calc(100% - 4px) 6px, calc(100% - 4px) 10px, calc(100% - 2px) 10px, calc(100% - 2px) 18px, 100% 18px,
+      100% calc(100% - 18px), calc(100% - 8px) calc(100% - 18px), calc(100% - 8px) calc(100% - 16px), calc(100% - 12px) calc(100% - 16px), calc(100% - 12px) calc(100% - 14px), calc(100% - 14px) calc(100% - 14px), calc(100% - 14px) calc(100% - 12px), calc(100% - 16px) calc(100% - 12px), calc(100% - 16px) calc(100% - 8px), calc(100% - 18px) calc(100% - 8px), calc(100% - 18px) 100%,
+      18px 100%, 18px calc(100% - 8px), 16px calc(100% - 8px), 16px calc(100% - 12px), 14px calc(100% - 12px), 14px calc(100% - 14px), 12px calc(100% - 14px), 12px calc(100% - 16px), 8px calc(100% - 16px), 8px calc(100% - 18px), 0px calc(100% - 18px)
+    );
+  }
+
+  .shop-ticket-panel:not(:first-child):not(:last-child) {
+    clip-path: polygon(
+      0px 18px, 8px 18px, 8px 16px, 12px 16px, 12px 14px, 14px 14px, 14px 12px, 16px 12px, 16px 8px, 18px 8px, 18px 0px,
+      calc(100% - 18px) 0px, calc(100% - 18px) 8px, calc(100% - 16px) 8px, calc(100% - 16px) 12px, calc(100% - 14px) 12px, calc(100% - 14px) 14px, calc(100% - 12px) 14px, calc(100% - 12px) 16px, calc(100% - 8px) 16px, calc(100% - 8px) 18px, 100% 18px,
+      100% calc(100% - 18px), calc(100% - 8px) calc(100% - 18px), calc(100% - 8px) calc(100% - 16px), calc(100% - 12px) calc(100% - 16px), calc(100% - 12px) calc(100% - 14px), calc(100% - 14px) calc(100% - 14px), calc(100% - 14px) calc(100% - 12px), calc(100% - 16px) calc(100% - 12px), calc(100% - 16px) calc(100% - 8px), calc(100% - 18px) calc(100% - 8px), calc(100% - 18px) 100%,
+      18px 100%, 18px calc(100% - 8px), 16px calc(100% - 8px), 16px calc(100% - 12px), 14px calc(100% - 12px), 14px calc(100% - 14px), 12px calc(100% - 14px), 12px calc(100% - 16px), 8px calc(100% - 16px), 8px calc(100% - 18px), 0px calc(100% - 18px)
+    );
+  }
+
+  .shop-ticket-panel:last-child {
+    clip-path: polygon(
+      0px 18px, 8px 18px, 8px 16px, 12px 16px, 12px 14px, 14px 14px, 14px 12px, 16px 12px, 16px 8px, 18px 8px, 18px 0px,
+      calc(100% - 18px) 0px, calc(100% - 18px) 8px, calc(100% - 16px) 8px, calc(100% - 16px) 12px, calc(100% - 14px) 12px, calc(100% - 14px) 14px, calc(100% - 12px) 14px, calc(100% - 12px) 16px, calc(100% - 8px) 16px, calc(100% - 8px) 18px, 100% 18px,
+      100% calc(100% - 18px), calc(100% - 2px) calc(100% - 18px), calc(100% - 2px) calc(100% - 10px), calc(100% - 4px) calc(100% - 10px), calc(100% - 4px) calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) calc(100% - 4px), calc(100% - 10px) calc(100% - 4px), calc(100% - 10px) calc(100% - 2px), calc(100% - 18px) calc(100% - 2px), calc(100% - 18px) 100%,
+      18px 100%, 18px calc(100% - 2px), 10px calc(100% - 2px), 10px calc(100% - 4px), 6px calc(100% - 4px), 6px calc(100% - 6px), 4px calc(100% - 6px), 4px calc(100% - 10px), 2px calc(100% - 10px), 2px calc(100% - 18px), 0px calc(100% - 18px)
+    );
+  }
+
+  .shop-ticket-panel:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    bottom: 0;
+    height: 3px;
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(255, 243, 230, 0.62) 0px,
+      rgba(255, 243, 230, 0.62) 6px,
+      transparent 6px,
+      transparent 12px
+    );
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .shop-ticket-spine {
+    position: relative;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 26px 22px;
+    max-height: 104px;
+    opacity: 1;
+    overflow: hidden;
+    transition:
+      max-height 340ms cubic-bezier(0.34, 1.2, 0.64, 1),
+      padding 300ms ease,
+      opacity 200ms ease;
+  }
+
+  .shop-ticket-panel.is-open .shop-ticket-spine {
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .shop-ticket-body-wrap {
+    position: relative;
+    z-index: 10;
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 560ms cubic-bezier(0.34, 1.24, 0.64, 1),
+      opacity 280ms ease;
+  }
+
+  .shop-ticket-panel.is-open .shop-ticket-body-wrap {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .shop-ticket-body {
+    overflow: hidden;
+    min-height: 0;
+  }
+}
+
+/* Squash-Stretch Ticket Bounce + Staggered Card Pop-In */
+@keyframes shop-ticket-open-bounce {
+  0% { transform: scale(0.985, 0.965); }
+  45% { transform: scale(1.01, 1.022); }
+  76% { transform: scale(0.996, 0.994); }
+  100% { transform: scale(1, 1); }
+}
+.shop-ticket-panel.just-opened {
+  animation: shop-ticket-open-bounce 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes shop-card-bounce-in {
+  0% { opacity: 0; transform: translateY(16px) scale(0.9); }
+  65% { opacity: 1; transform: translateY(-4px) scale(1.03); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.shop-card-enter {
+  animation: shop-card-bounce-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Cozy Retro CRT Overlay for Shop Stage */
+@keyframes shop-crt-roll {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100vh); }
+}
+.shop-crt-scanlines {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(58, 22, 8, 0.3) 0px,
+      rgba(58, 22, 8, 0.3) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 110, 70, 0.035) 0px,
+      rgba(120, 255, 150, 0.025) 1px,
+      rgba(100, 175, 255, 0.035) 2px,
+      transparent 3px
+    );
+}
+.shop-crt-vignette {
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    transparent 58%,
+    rgba(64, 26, 10, 0.14) 85%,
+    rgba(46, 18, 7, 0.38) 100%
+  );
+}
+.shop-crt-beam {
+  height: 110px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(255, 243, 230, 0.1) 50%,
+    transparent 100%
+  );
+  animation: shop-crt-roll 7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-ticket-panel,
+  .shop-ticket-bg-img,
+  .shop-ticket-spine,
+  .shop-ticket-body-wrap,
+  .shop-card-enter,
+  .shop-crt-beam {
+    animation: none !important;
+    transition: none !important;
+  }
+}
