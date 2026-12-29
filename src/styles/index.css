@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'SVN-Coders-Crux';
+  src: url('../assets/fonts/SVN-Coders-Crux.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root,
 [data-theme="light"] {
   /* #02 Caramel Macchiato (Light — Bright & Airy Default) */
@@ -69,6 +77,10 @@
   box-sizing: border-box;
 }
 
+html {
+  font-size: 18px;
+}
+
 html,
 body,
 #root {
@@ -78,18 +90,19 @@ body,
   padding: 0;
   background-color: var(--dom-canvas);
   color: var(--dom-ink);
-  font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  font-family: 'SVN-Coders-Crux', 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
   overflow-x: hidden;
   transition: background-color 200ms ease, color 200ms ease;
 }
 
-.font-pixel {
-  font-family: 'Pixelify Sans', 'Be Vietnam Pro', system-ui, sans-serif;
+.font-pixel,
+.font-dom {
+  font-family: 'SVN-Coders-Crux', 'Be Vietnam Pro', system-ui, sans-serif;
   letter-spacing: 0.02em;
 }
 
 .font-mono-code {
-  font-family: 'JetBrains Mono', 'Be Vietnam Pro', system-ui, sans-serif;
+  font-family: 'SVN-Coders-Crux', 'JetBrains Mono', monospace;
 }
 
 .pixelated {
@@ -108,7 +121,7 @@ body,
 }
 
 .pixel-btn {
-  font-family: 'Pixelify Sans', 'Be Vietnam Pro', system-ui, sans-serif;
+  font-family: 'SVN-Coders-Crux', 'Be Vietnam Pro', system-ui, sans-serif;
   border: 2px solid var(--dom-border);
   background-color: var(--dom-surface-elevated);
   color: var(--dom-ink);
@@ -434,6 +447,191 @@ body,
   animation: start-ripple 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
+/* START button energy absorb pop + single crisp golden expanding shockwave */
+@keyframes start-absorb-pop {
+  0% { transform: scale(1); }
+  35% {
+    transform: scale(1.13) translateY(-2px);
+    filter: drop-shadow(0 0 24px rgba(255, 224, 130, 0.95));
+  }
+  70% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+
+.animate-start-absorb {
+  animation: start-absorb-pop 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes start-shockwave-ring {
+  0% {
+    opacity: 0.92;
+    transform: translate(-50%, -50%) scale(0.25);
+    border-width: 4px;
+  }
+  65% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(3.4);
+    border-width: 1px;
+  }
+}
+
+.welcome-shockwave-ring {
+  position: fixed;
+  pointer-events: none;
+  width: 190px;
+  height: 190px;
+  border-radius: 9999px;
+  border: 4px solid #ffe49e;
+  box-shadow:
+    0 0 22px rgba(251, 184, 113, 0.8),
+    inset 0 0 18px rgba(255, 228, 158, 0.45);
+  animation: start-shockwave-ring 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Welcome Comic Dialog Bubble — Borderless Pixel-Art Stepped Corners */
+@keyframes comic-pop-in {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.45, 0.35); }
+  52% { opacity: 1; transform: translate(-50%, -50%) scale(1.09, 0.88); }
+  78% { opacity: 1; transform: translate(-50%, -50%) scale(0.97, 1.03); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1, 1); }
+}
+
+@keyframes welcome-caret-blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+.comic-bubble-wrap {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: comic-pop-in 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+  filter:
+    drop-shadow(7px 8px 0px rgba(32, 12, 5, 0.72))
+    drop-shadow(0px 14px 26px rgba(16, 6, 2, 0.45));
+}
+
+.comic-bubble-face {
+  --px: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: #fffdf8;
+  color: #3b1809;
+  border: none;
+  padding: 15px 26px;
+  min-height: 70px;
+  width: max-content;
+  max-width: min(90vw, 680px);
+  box-shadow: inset 0 -5px 0 #efe0cc;
+  clip-path: polygon(
+    calc(var(--px) * 2) 0,
+    calc(100% - var(--px) * 2) 0,
+    calc(100% - var(--px) * 2) var(--px),
+    calc(100% - var(--px)) var(--px),
+    calc(100% - var(--px)) calc(var(--px) * 2),
+    100% calc(var(--px) * 2),
+    100% calc(100% - var(--px) * 2),
+    calc(100% - var(--px)) calc(100% - var(--px) * 2),
+    calc(100% - var(--px)) calc(100% - var(--px)),
+    calc(100% - var(--px) * 2) calc(100% - var(--px)),
+    calc(100% - var(--px) * 2) 100%,
+    calc(var(--px) * 2) 100%,
+    calc(var(--px) * 2) calc(100% - var(--px)),
+    var(--px) calc(100% - var(--px)),
+    var(--px) calc(100% - var(--px) * 2),
+    0 calc(100% - var(--px) * 2),
+    0 calc(var(--px) * 2),
+    var(--px) calc(var(--px) * 2),
+    var(--px) var(--px),
+    calc(var(--px) * 2) var(--px)
+  );
+}
+
+@media (min-width: 640px) {
+  .comic-bubble-face {
+    --px: 6px;
+    padding: 20px 36px;
+    min-height: 88px;
+  }
+}
+
+.comic-bubble-text {
+  display: inline-block;
+  line-height: 1.05;
+  text-align: center;
+  transform: translateY(-0.02em);
+}
+
+.welcome-typing-caret {
+  display: inline-block;
+  width: 9px;
+  height: 0.78em;
+  margin-left: 5px;
+  vertical-align: -0.04em;
+  background: #bf5c30;
+  animation: welcome-caret-blink 540ms steps(1, end) infinite;
+}
+
+/* Cozy Retro CRT Glass Overlay (60% default on Welcome screen) */
+@keyframes crt-roll {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100vh); }
+}
+
+@keyframes crt-flicker {
+  0%, 100% { opacity: 0.99; }
+  48% { opacity: 1; }
+  50% { opacity: 0.965; }
+  52% { opacity: 1; }
+}
+
+.crt-scanlines {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(16, 6, 2, 0.42) 0px,
+      rgba(16, 6, 2, 0.42) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 80, 60, 0.05) 0px,
+      rgba(80, 255, 120, 0.04) 1px,
+      rgba(80, 160, 255, 0.05) 2px,
+      transparent 3px
+    );
+  animation: crt-flicker 5s infinite;
+}
+
+.crt-vignette {
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    transparent 56%,
+    rgba(24, 9, 4, 0.34) 82%,
+    rgba(14, 5, 2, 0.78) 100%
+  );
+  box-shadow: inset 0 0 36px rgba(255, 198, 130, 0.08);
+}
+
+.crt-beam {
+  height: 110px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(255, 228, 178, 0.065) 48%,
+    rgba(255, 240, 210, 0.02) 60%,
+    transparent 100%
+  );
+  animation: crt-roll 6.5s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-slow,
   .animate-pixel-blink,
@@ -442,7 +640,10 @@ body,
   .animate-book-next,
   .animate-book-prev,
   .animate-start-aura,
-  .animate-start-ripple {
+  .animate-start-ripple,
+  .animate-start-absorb,
+  .crt-scanlines,
+  .crt-beam {
     animation: none !important;
   }
   .dom-btn-face,

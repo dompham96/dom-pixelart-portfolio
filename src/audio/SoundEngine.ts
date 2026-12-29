@@ -26,8 +26,12 @@ const SILENT_WAV_DATA_URI =
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private lofiBgmGain: GainNode | null = null;
+  private sfxGain: GainNode | null = null;
+  private sharedNoiseBuffer: AudioBuffer | null = null;
   private unlockAudioEl: HTMLAudioElement | null = null;
   private globalUnlockBound = false;
+  private stateListeners = new Set<() => void>();
 
   private enabled = false;
   private manifestLoaded = false;
@@ -36,7 +40,7 @@ class SoundEngine {
   private seasonId: SeasonId = 'default';
   private period: TimePeriod = 'night';
   private indoors = false;
-  private tempo = 76;
+  private tempo = 94;
 
   // Procedural BGM & ambient timers
   private bgmTimer: number | null = null;
@@ -56,19 +60,42 @@ class SoundEngine {
   // Cached decoded SFX buffers
   private sfxBuffers = new Map<string, AudioBuffer | 'loading' | 'failed'>();
 
-  private readonly nightMelody = [
-    261.63, 329.63, 392.0, 523.25,
-    440.0, 392.0, 329.63, 293.66,
-    261.63, 293.66, 392.0, 440.0,
-    392.0, 329.63, 293.66, 261.63,
+  // Cozy Upbeat Lo-Fi Jazz-Pop (Fmaj9 -> G6/9 -> Em7 -> Am9)
+  private readonly lofiChords = [
+    [174.61, 220.0, 261.63, 329.63, 392.0], // Fmaj9
+    [196.0, 246.94, 293.66, 329.63, 440.0], // G6/9
+    [164.81, 196.0, 246.94, 293.66, 392.0], // Em7
+    [220.0, 261.63, 329.63, 392.0, 493.88], // Am9
   ];
 
-  private readonly dayMelody = [
-    329.63, 392.0, 440.0, 523.25,
-    587.33, 523.25, 440.0, 392.0,
-    329.63, 392.0, 523.25, 587.33,
-    523.25, 440.0, 392.0, 329.63,
+  private readonly lofiBass = [
+    87.31, 0, 0, 87.31, 0, 130.81, 0, 0,
+    98.0, 0, 0, 98.0, 0, 146.83, 0, 0,
+    82.41, 0, 0, 82.41, 0, 123.47, 0, 0,
+    110.0, 0, 0, 110.0, 0, 130.81, 146.83, 0,
   ];
+
+  private readonly lofiMelody = [
+    659.25, 0, 783.99, 659.25, 0, 523.25, 587.33, 659.25,
+    587.33, 0, 493.88, 587.33, 0, 659.25, 783.99, 0,
+    783.99, 0, 659.25, 587.33, 0, 493.88, 587.33, 659.25,
+    523.25, 0, 587.33, 659.25, 783.99, 0, 659.25, 0,
+  ];
+
+  private notifyStateChange(): void {
+    this.stateListeners.forEach((fn) => fn());
+  }
+
+  public subscribeState(listener: () => void): () => void {
+    this.stateListeners.add(listener);
+    return () => {
+      this.stateListeners.delete(listener);
+    };
+  }
+
+  public isContextRunning(): boolean {
+    return Boolean(this.ctx && this.ctx.state === 'running');
+  }
 
   public initManifest(): void {
     if (this.manifestLoaded || typeof window === 'undefined') return;
@@ -103,7 +130,10 @@ class SoundEngine {
       if (!this.enabled) return;
       const ctx = this.ctx;
       if (ctx && ctx.state !== 'running') {
-        void ctx.resume();
+        void ctx.resume().then(() => {
+          this.notifyStateChange();
+          if (this.enabled) this.syncTracks();
+        });
         this.playSilentUnlockPulse(ctx);
       }
     };
@@ -127,6 +157,29 @@ class SoundEngine {
       master.gain.value = 0.85;
       master.connect(this.ctx.destination);
       this.masterGain = master;
+
+      const lofiGain = this.ctx.createGain();
+      lofiGain.gain.value = 0.52;
+      lofiGain.connect(master);
+      this.lofiBgmGain = lofiGain;
+
+      const sfxGain = this.ctx.createGain();
+      sfxGain.gain.value = 0.88;
+      sfxGain.connect(master);
+      this.sfxGain = sfxGain;
+
+      // Pre-build 0.5s soft white noise buffer (zero GC per drum hit or smear whoosh!)
+      const len = Math.max(1, Math.floor(this.ctx.sampleRate * 0.5));
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      this.sharedNoiseBuffer = buf;
+
+      this.ctx.onstatechange = () => {
+        this.notifyStateChange();
+      };
     }
     return this.ctx;
   }
@@ -206,7 +259,7 @@ class SoundEngine {
     }
   }
 
-  private activateAudioPipeline(): void {
+  private activateAudioPipeline(playConfirm = true): void {
     this.bindGlobalReunlock();
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -214,36 +267,55 @@ class SoundEngine {
     // Unlock synchronously inside the user click/tap gesture!
     this.playSilentUnlockPulse(ctx);
     if (ctx.state !== 'running') {
-      void ctx.resume();
+      void ctx.resume().then(() => {
+        this.notifyStateChange();
+        if (this.enabled) this.syncTracks();
+      });
     }
 
-    // Play immediate confirmation chime & start BGM/ambient right away
-    this.playChime();
+    if (playConfirm) {
+      this.playButtonClick();
+    }
     this.syncTracks();
     this.applyIndoorFilter();
+    this.notifyStateChange();
   }
 
   public toggle(): boolean {
+    // If enabled logically but browser blocked autoplay, first click on Speaker unlocks & keeps ON!
+    if (this.enabled && this.ctx && this.ctx.state !== 'running') {
+      this.activateAudioPipeline(true);
+      return true;
+    }
+
     this.enabled = !this.enabled;
     this.initManifest();
 
     if (this.enabled) {
-      this.activateAudioPipeline();
+      this.activateAudioPipeline(true);
     } else {
       this.stopAllLoops();
+      this.notifyStateChange();
     }
     return this.enabled;
   }
 
-  public enable(): boolean {
+  public enable(silent = false): boolean {
     if (!this.enabled) {
-      return this.toggle();
+      this.enabled = true;
+      this.initManifest();
+      this.activateAudioPipeline(!silent);
+      return true;
     }
     const ctx = this.ctx;
     if (ctx && ctx.state !== 'running') {
       this.playSilentUnlockPulse(ctx);
-      void ctx.resume();
+      void ctx.resume().then(() => {
+        this.notifyStateChange();
+        if (this.enabled) this.syncTracks();
+      });
     }
+    this.notifyStateChange();
     return true;
   }
 
@@ -392,22 +464,151 @@ class SoundEngine {
     }
   }
 
+  private playWarmRhodesChord(ctx: AudioContext, freqs: number[], now: number): void {
+    const out = this.lofiBgmGain || this.getOutputNode(ctx);
+    const lpf = ctx.createBiquadFilter();
+    lpf.type = 'lowpass';
+    lpf.frequency.setValueAtTime(1450, now);
+    lpf.frequency.exponentialRampToValueAtTime(620, now + 1.8);
+    lpf.connect(out);
+
+    freqs.forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f + (i - 2) * 0.35, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.042, now + 0.04 + i * 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 2.2);
+      osc.connect(g);
+      g.connect(lpf);
+      osc.start(now + i * 0.01);
+      osc.stop(now + 2.3);
+    });
+  }
+
+  private playLofiKick(ctx: AudioContext, now: number): void {
+    const out = this.lofiBgmGain || this.getOutputNode(ctx);
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(125, now);
+    osc.frequency.exponentialRampToValueAtTime(46, now + 0.11);
+    g.gain.setValueAtTime(0.22, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(g);
+    g.connect(out);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  private playLofiSnare(ctx: AudioContext, now: number): void {
+    if (!this.sharedNoiseBuffer) return;
+    const out = this.lofiBgmGain || this.getOutputNode(ctx);
+    const src = ctx.createBufferSource();
+    src.buffer = this.sharedNoiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1900, now);
+    bp.Q.value = 1.2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.085, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(out);
+    src.start(now);
+    src.stop(now + 0.1);
+  }
+
+  private playLofiHat(ctx: AudioContext, now: number, accent: boolean): void {
+    if (!this.sharedNoiseBuffer) return;
+    const out = this.lofiBgmGain || this.getOutputNode(ctx);
+    const src = ctx.createBufferSource();
+    src.buffer = this.sharedNoiseBuffer;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(6400, now);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(accent ? 0.032 : 0.017, now);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.035);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(out);
+    src.start(now);
+    src.stop(now + 0.04);
+  }
+
   private playNextBgmBeat(): void {
     if (!this.enabled) return;
-    const melody = this.period === 'day' ? this.dayMelody : this.nightMelody;
-    const freq = melody[this.noteIndex % melody.length];
-    this.noteIndex++;
-    const vol = this.indoors ? 0.16 : 0.13;
-    this.playTone(freq, 0.36, 'triangle', vol);
-    if (this.noteIndex % 4 === 1) {
-      this.playTone(freq / 2, 0.65, 'sine', vol * 0.85);
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return;
+    const out = this.lofiBgmGain || this.getOutputNode(ctx);
+
+    const s = this.noteIndex % 32;
+    const bar = Math.floor(s / 8);
+    const beatStep = s % 8;
+    const swingSec = s % 2 === 1 ? 0.022 : 0;
+    const now = ctx.currentTime + swingSec;
+
+    if (beatStep === 0) {
+      this.playWarmRhodesChord(ctx, this.lofiChords[bar], now);
     }
+
+    const bassFreq = this.lofiBass[s];
+    if (bassFreq > 0) {
+      const osc = ctx.createOscillator();
+      const lpf = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(bassFreq, now);
+      lpf.type = 'lowpass';
+      lpf.frequency.setValueAtTime(340, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.16, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      osc.connect(lpf);
+      lpf.connect(g);
+      g.connect(out);
+      osc.start(now);
+      osc.stop(now + 0.44);
+    }
+
+    const melFreq = this.lofiMelody[s];
+    if (melFreq > 0) {
+      const osc = ctx.createOscillator();
+      const lpf = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(melFreq, now);
+      lpf.type = 'lowpass';
+      lpf.frequency.setValueAtTime(2200, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.068, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      osc.connect(lpf);
+      lpf.connect(g);
+      g.connect(out);
+      osc.start(now);
+      osc.stop(now + 0.36);
+    }
+
+    if (beatStep === 0 || beatStep === 3 || (bar % 2 === 1 && beatStep === 5)) {
+      this.playLofiKick(ctx, now);
+    }
+    if (beatStep === 2 || beatStep === 6) {
+      this.playLofiSnare(ctx, now);
+    }
+    this.playLofiHat(ctx, now, beatStep % 2 === 0);
+
+    this.noteIndex = (this.noteIndex + 1) % 32;
   }
 
   private startProceduralBgm(): void {
     if (this.bgmTimer !== null) return;
-    const stepMs = Math.round((60 / this.tempo) * 500);
-    window.setTimeout(() => this.playNextBgmBeat(), 280);
+    const bpm = Math.max(76, this.tempo || 94);
+    const stepMs = Math.round((60000 / bpm) / 2);
+    this.playNextBgmBeat();
     this.bgmTimer = window.setInterval(() => this.playNextBgmBeat(), stepMs);
   }
 
@@ -597,6 +798,172 @@ class SoundEngine {
     if (!this.enabled) return;
     if (this.tryPlayCustomSfx('blip', 0.35)) return;
     this.playTone(540 + Math.random() * 60, 0.045, 'square', 0.075);
+  }
+
+  public playTypeBlip(ch: string): void {
+    if (!this.enabled || !ch || ch === ' ') return;
+    if (this.tryPlayCustomSfx('type_blip', 0.32)) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    const out = this.sfxGain || this.getOutputNode(ctx);
+    const now = ctx.currentTime;
+    const baseFreq = 460 + (ch.charCodeAt(0) % 9) * 28;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.18, now + 0.032);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.085, now + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+    osc.connect(g);
+    g.connect(out);
+    osc.start(now);
+    osc.stop(now + 0.046);
+  }
+
+  public playBubblePop(): void {
+    if (!this.enabled) return;
+    if (this.tryPlayCustomSfx('bubble_pop', 0.45)) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    const out = this.sfxGain || this.getOutputNode(ctx);
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(290, now);
+    osc.frequency.exponentialRampToValueAtTime(640, now + 0.085);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.14, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    osc.connect(g);
+    g.connect(out);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  }
+
+  public playSmearWhoosh(toStart = false): void {
+    if (!this.enabled) return;
+    if (this.tryPlayCustomSfx('smear', 0.5)) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    const out = this.sfxGain || this.getOutputNode(ctx);
+    const now = ctx.currentTime;
+
+    if (this.sharedNoiseBuffer) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.sharedNoiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 2.4;
+      bp.frequency.setValueAtTime(toStart ? 900 : 650, now);
+      bp.frequency.exponentialRampToValueAtTime(toStart ? 2900 : 2100, now + 0.14);
+      bp.frequency.exponentialRampToValueAtTime(480, now + 0.28);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(toStart ? 0.18 : 0.13, now + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(out);
+      src.start(now);
+      src.stop(now + 0.3);
+    }
+
+    const osc = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(toStart ? 560 : 420, now);
+    osc.frequency.exponentialRampToValueAtTime(toStart ? 980 : 760, now + 0.11);
+    osc.frequency.exponentialRampToValueAtTime(toStart ? 260 : 320, now + 0.24);
+    g2.gain.setValueAtTime(0.001, now);
+    g2.gain.linearRampToValueAtTime(0.11, now + 0.03);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    osc.connect(g2);
+    g2.connect(out);
+    osc.start(now);
+    osc.stop(now + 0.26);
+  }
+
+  public playShockwaveBoom(): void {
+    if (!this.enabled) return;
+    if (this.tryPlayCustomSfx('shockwave', 0.55)) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    const out = this.sfxGain || this.getOutputNode(ctx);
+    const now = ctx.currentTime;
+
+    const sub = ctx.createOscillator();
+    const sg = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(165, now);
+    sub.frequency.exponentialRampToValueAtTime(52, now + 0.26);
+    sg.gain.setValueAtTime(0.24, now);
+    sg.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    sub.connect(sg);
+    sg.connect(out);
+    sub.start(now);
+    sub.stop(now + 0.3);
+
+    [698.46, 880.0, 1046.5].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const t = now + i * 0.045;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.11, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+      osc.connect(g);
+      g.connect(out);
+      osc.start(t);
+      osc.stop(t + 0.44);
+    });
+  }
+
+  public playButtonClick(): void {
+    if (!this.enabled) return;
+    if (this.tryPlayCustomSfx('click', 0.4)) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    const out = this.sfxGain || this.getOutputNode(ctx);
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(760, now);
+    osc.frequency.exponentialRampToValueAtTime(480, now + 0.045);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.075, now + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    osc.connect(g);
+    g.connect(out);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  public playStartConfirm(): void {
+    if (!this.enabled) return;
+    if (this.tryPlayCustomSfx('start_confirm', 0.6)) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    const out = this.sfxGain || this.getOutputNode(ctx);
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const t = now + i * 0.06;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      osc.connect(g);
+      g.connect(out);
+      osc.start(t);
+      osc.stop(t + 0.38);
+    });
   }
 
   public playChime(): void {

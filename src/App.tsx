@@ -150,13 +150,21 @@ export function App() {
     [mode, triggerPageDither]
   );
 
-  const handleToggleLocale = () => setLocale((l) => (l === 'vi' ? 'en' : 'vi'));
+  const handleToggleLocale = useCallback(() => {
+    setLocale((l) => (l === 'vi' ? 'en' : 'vi'));
+  }, []);
 
-  const handleToggleAudio = () => {
+  const handleAutoUnlockAudio = useCallback(() => {
+    if (userMutedAudio) return;
+    const enabled = soundEngine.enable(true);
+    setAudioEnabled(enabled);
+  }, [userMutedAudio]);
+
+  const handleToggleAudio = useCallback(() => {
     const enabled = soundEngine.toggle();
     setAudioEnabled(enabled);
     setUserMutedAudio(!enabled);
-  };
+  }, []);
 
   const handleChangeSeason = (id: SeasonId) => {
     setSeasonId(id);
@@ -172,10 +180,8 @@ export function App() {
 
   const handleStartGame = (origin: StageOrigin = { x: 0.5, y: 0.82 }) => {
     if (!audioEnabled && !userMutedAudio) {
-      const enabled = soundEngine.enable();
+      const enabled = soundEngine.enable(true);
       setAudioEnabled(enabled);
-    } else {
-      soundEngine.playChime();
     }
 
     // Dither out from the START button into Xpider Loading Screen (first entry)
@@ -286,8 +292,18 @@ export function App() {
 
   return (
     <div className="min-h-dvh w-full bg-[var(--dom-canvas)] text-[var(--dom-ink)]">
-      {/* Welcome Page (Animated 1x Artwork + Single Start Button) */}
-      {mode === 'title' && <TitleScreen locale={locale} onStartGame={handleStartGame} />}
+      {/* Welcome Page (Animated 1x Artwork + 1:1 ASCII Trail + 60% CRT + Comic Smear Intro + START) */}
+      {mode === 'title' && (
+        <TitleScreen
+          locale={locale}
+          audioEnabled={audioEnabled}
+          userMutedAudio={userMutedAudio}
+          onToggleLocale={handleToggleLocale}
+          onToggleAudio={handleToggleAudio}
+          onAutoUnlockAudio={handleAutoUnlockAudio}
+          onStartGame={handleStartGame}
+        />
+      )}
 
       {/* Single Floating Menu Icon (Only 1 floating HUD button) */}
       {mode !== 'title' && !isLoadingGame && (
