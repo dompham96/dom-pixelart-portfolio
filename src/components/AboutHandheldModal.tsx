@@ -1385,7 +1385,7 @@ export function AboutHandheldModal({
       }
     };
 
-    const initialDelay = cameFromTitle ? 700 : 80;
+    const initialDelay = cameFromTitle ? 580 : 80;
     typingTimerRef.current = window.setTimeout(tick, initialDelay);
 
     return () => {
@@ -1420,7 +1420,7 @@ export function AboutHandheldModal({
     foilTriggerGlintRef.current();
   }, []);
 
-  // 360° 3D Flip position transition (Front -> Back with random sticker -> Front)
+  // 360° 3D Flip position transition (Front -> Back with random sticker -> Front, continuous smooth spin)
   const triggerFlipMotion = useCallback(
     (dir: 'flip-side' | 'flip-center') => {
       if (motionTimerRef.current !== null) {
@@ -1433,20 +1433,20 @@ export function AboutHandheldModal({
       setBackStickerIdx((prev) => pickNextBackSticker(prev));
       setConsoleMotion(dir);
 
-      // Subtle golden sparkle burst right at the 180° back-sticker reveal apex
+      // Subtle golden sparkle burst right around the 180° back-sticker pass
       window.setTimeout(() => {
         emitPixelPuffs('land');
-      }, 340);
+      }, 260);
 
-      // Sweep Pixel Foil glint right as the front face snaps back around
+      // Sweep Pixel Foil glint right as the front face rotates back into view
       window.setTimeout(() => {
         foilTriggerGlintRef.current();
-      }, 700);
+      }, 590);
 
       motionTimerRef.current = window.setTimeout(() => {
         setConsoleMotion('idle');
         motionTimerRef.current = null;
-      }, 840);
+      }, 740);
     },
     [emitPixelPuffs]
   );
@@ -1469,11 +1469,11 @@ export function AboutHandheldModal({
     }, 235);
   }, [onClose, playCloseBlip]);
 
-  // Fire Pixel Smear synchronized to the new bubble (wait 650ms while 360° flip lands on front)
+  // Fire Pixel Smear synchronized to the new bubble (wait 530ms while 360° flip lands on front)
   useLayoutEffect(() => {
     if (bubbleEnterKey === 0 || step.isTitleCard) return;
     if (cameFromTitle) {
-      const id = window.setTimeout(() => firePixelSmear(), 650);
+      const id = window.setTimeout(() => firePixelSmear(), 530);
       return () => window.clearTimeout(id);
     }
     firePixelSmear();
