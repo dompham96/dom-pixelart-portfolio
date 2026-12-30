@@ -28,10 +28,16 @@
 }
 
 .ah-backdrop.is-closing .ah-bubble-wrap,
-.ah-backdrop.is-closing .ah-top-controls {
+.ah-backdrop.is-closing .ah-top-controls,
+.ah-backdrop.is-closing .ah-flip-hold-btn {
   opacity: 0;
-  transform: scale(0.92);
+  pointer-events: none;
   transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.ah-backdrop.is-closing .ah-bubble-wrap,
+.ah-backdrop.is-closing .ah-top-controls {
+  transform: scale(0.92);
 }
 
 @media (min-width: 768px) {
@@ -498,6 +504,102 @@
 @keyframes ah-spin-360-center {
   0% { transform: rotateY(0deg); }
   100% { transform: rotateY(360deg); }
+}
+
+/* Isolated 0° <-> 180° hold-to-peek layer inside flipper (NO filter so preserve-3d stays active) */
+.ah-console-peek {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ah-console-peek.is-holding-back {
+  transform: rotateY(180deg);
+}
+
+/* Minimal Press-and-Hold Flip Arrow Button directly beneath the console */
+.ah-flip-hold-btn {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 10px);
+  transform: translateX(-50%);
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  color: rgba(255, 243, 230, 0.86);
+  background: rgba(42, 18, 8, 0.44);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  clip-path: polygon(
+    4px 0, calc(100% - 4px) 0,
+    calc(100% - 4px) 2px, calc(100% - 2px) 2px,
+    calc(100% - 2px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 4px) 100%, 4px 100%,
+    4px calc(100% - 2px), 2px calc(100% - 2px),
+    2px calc(100% - 4px), 0 calc(100% - 4px),
+    0 4px, 2px 4px,
+    2px 2px, 4px 2px
+  );
+  box-shadow: inset 0 -2px 0 rgba(20, 7, 2, 0.42);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 120ms ease,
+    opacity 160ms ease;
+}
+
+.ah-flip-hold-btn svg {
+  display: block;
+  pointer-events: none;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ah-flip-hold-btn:hover {
+  color: #fffdf8;
+  background: rgba(68, 30, 14, 0.68);
+}
+
+.ah-flip-hold-btn:hover svg {
+  transform: rotate(-18deg);
+}
+
+.ah-flip-hold-btn:focus-visible {
+  outline: 2px solid #fbb871;
+  outline-offset: 2px;
+}
+
+.ah-flip-hold-btn.is-holding {
+  color: #fffdf8;
+  background: rgba(191, 92, 48, 0.88);
+  transform: translateX(-50%) translateY(2px) scale(0.94);
+}
+
+.ah-flip-hold-btn.is-holding svg {
+  transform: rotate(-180deg);
+}
+
+@media (min-width: 768px) {
+  .ah-flip-hold-btn {
+    top: calc(100% + 12px);
+    width: 40px;
+    height: 30px;
+  }
 }
 
 .ah-face-front,
@@ -1222,6 +1324,8 @@
   }
   .ah-console-outer,
   .ah-console-tilt,
+  .ah-console-peek,
+  .ah-flip-hold-btn svg,
   .ah-bubble-wrap {
     transition: none !important;
   }
