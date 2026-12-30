@@ -689,6 +689,19 @@ interface SmearParticle {
   y1: number;
 }
 
+interface PixelPuff {
+  start: number;
+  duration: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  color: string;
+}
+
+type ConsoleMotionState = 'opening' | 'hop-side' | 'hop-center' | 'idle';
+
 export function AboutHandheldModal({
   locale,
   onClose,
@@ -707,6 +720,9 @@ export function AboutHandheldModal({
   const [pressedBtn, setPressedBtn] = useState<'red' | 'teal' | null>(null);
   const [bubbleEnterKey, setBubbleEnterKey] = useState(0);
   const [cameFromTitle, setCameFromTitle] = useState(false);
+  const [consoleMotion, setConsoleMotion] = useState<ConsoleMotionState>('opening');
+  const [lcdPoweringOn, setLcdPoweringOn] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
   const [cursorTip, setCursorTip] = useState<{
     visible: boolean;
     kind: 'next' | 'prev';
@@ -726,12 +742,16 @@ export function AboutHandheldModal({
   const audioCtxRef = useRef<AudioContext | null>(null);
   const sfxEnabledRef = useRef(sfxEnabled);
   sfxEnabledRef.current = sfxEnabled;
+  const isClosingRef = useRef(false);
 
   const ditherRafRef = useRef<number | null>(null);
   const smearListRef = useRef<SmearParticle[]>([]);
+  const puffListRef = useRef<PixelPuff[]>([]);
   const smearRafRef = useRef<number | null>(null);
   const foilTriggerGlintRef = useRef<() => void>(() => {});
   const typingTimerRef = useRef<number | null>(null);
+  const motionTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
 
   const step = STORY_STEPS[stepIdx];
   const resolvedRichText = useMemo(
@@ -838,10 +858,54 @@ export function AboutHandheldModal({
     osc.stop(now + 0.035);
   }, []);
 
-  // Close Web Audio context on unmount
+  const playBootChime = useCallback(() => {
+    const ctx = ensureAudio();
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    // Iconic cozy handheld 2-note power-on ping (C6 -> C7)
+    [
+      { freq: 1046.5, delay: 0, dur: 0.08, gain: 0.065 },
+      { freq: 2093.0, delay: 0.065, dur: 0.26, gain: 0.07 },
+    ].forEach((n) => {
+      const t = now + n.delay;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(n.freq, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(n.gain, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, t + n.dur);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + n.dur + 0.01);
+    });
+  }, [ensureAudio]);
+
+  const playCloseBlip = useCallback(() => {
+    const ctx = ensureAudio();
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(480, now);
+    osc.frequency.exponentialRampToValueAtTime(160, now + 0.14);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.09, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  }, [ensureAudio]);
+
+  // Close Web Audio context and timers on unmount
   useEffect(() => {
     return () => {
       if (typingTimerRef.current !== null) window.clearTimeout(typingTimerRef.current);
+      if (motionTimerRef.current !== null) window.clearTimeout(motionTimerRef.current);
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
       if (ditherRafRef.current !== null) cancelAnimationFrame(ditherRafRef.current);
       if (smearRafRef.current !== null) cancelAnimationFrame(smearRafRef.current);
       if (audioCtxRef.current) {
@@ -895,6 +959,151 @@ export function AboutHandheldModal({
     ditherRafRef.current = requestAnimationFrame(frame);
   }, []);
 
+  // Unified fullscreen pixel VFX canvas loop (Smear Ribbons + Crisp Square Dash/Land Puffs)
+  const ensureFxLoop = useCallback(() => {
+    if (smearRafRef.current !== null) return;
+
+    const tick = (now: number) => {
+      const c = smearCanvasRef.current;
+      if (!c) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (c.width !== Math.floor(vw * dpr) || c.height !== Math.floor(vh * dpr)) {
+        c.width = Math.floor(vw * dpr);
+        c.height = Math.floor(vh * dpr);
+        c.style.width = `${vw}px`;
+        c.style.height = `${vh}px`;
+      }
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, vw, vh);
+
+      // 1. Speech bubble Pixel Smear Ribbons
+      smearListRef.current = smearListRef.current.filter((s) => now - s.start < s.duration);
+      for (const s of smearListRef.current) {
+        const p = Math.min(1, (now - s.start) / s.duration);
+        const ease = 1 - Math.pow(1 - p, 3);
+        const blocks = 14;
+        for (let i = 0; i < blocks; i++) {
+          const frac = i / blocks;
+          const localP = Math.max(0, Math.min(1, ease * 1.35 - frac * 0.35));
+          const x = s.x0 + (s.x1 - s.x0) * localP;
+          const y = s.y0 + (s.y1 - s.y0) * localP;
+          const alpha = (1 - p) * (0.4 + 0.6 * (1 - frac));
+          const sz = Math.max(4, Math.round(14 * (1 - p * 0.55) * (1 - frac * 0.4)));
+          ctx.fillStyle =
+            i % 3 === 0 ? `rgba(251, 184, 113, ${alpha})` : `rgba(255, 253, 248, ${alpha})`;
+          ctx.fillRect(Math.round(x - sz / 2), Math.round(y - sz / 2), sz, sz);
+        }
+      }
+
+      // 2. Crisp Pixel Dash Dust & Pocket-Toss Landing Sparkle Puffs (shrink by pixel steps)
+      puffListRef.current = puffListRef.current.filter((pf) => now - pf.start < pf.duration);
+      for (const pf of puffListRef.current) {
+        const p = Math.min(1, (now - pf.start) / pf.duration);
+        const ease = 1 - Math.pow(1 - p, 2.4);
+        const x = pf.x + pf.vx * ease;
+        const y = pf.y + pf.vy * ease + 14 * p * p;
+        // Hybrid pixel dissolve: snap size down in crisp 2px steps
+        const sz = Math.max(2, Math.round((pf.size * (1 - p * 0.78)) / 2) * 2);
+        const alpha = p < 0.75 ? 0.94 : Math.max(0, (1 - p) * 3.8);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = pf.color;
+        ctx.fillRect(Math.round(x - sz / 2), Math.round(y - sz / 2), sz, sz);
+      }
+      ctx.globalAlpha = 1;
+
+      if (smearListRef.current.length > 0 || puffListRef.current.length > 0) {
+        smearRafRef.current = requestAnimationFrame(tick);
+      } else {
+        ctx.clearRect(0, 0, vw, vh);
+        smearRafRef.current = null;
+      }
+    };
+    smearRafRef.current = requestAnimationFrame(tick);
+  }, []);
+
+  const emitPixelPuffs = useCallback(
+    (mode: 'land' | 'dash-side' | 'dash-center') => {
+      if (
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        return;
+      }
+      const outer = consoleOuterRef.current;
+      if (!outer) return;
+      const r = outer.getBoundingClientRect();
+      if (r.width === 0) return;
+
+      const now = performance.now();
+      const desktopNow = window.innerWidth >= 768;
+      const palette = ['#FFFDF8', '#FFE09E', '#FBB871', '#FFD2A0'];
+
+      if (mode === 'land') {
+        // 8 crisp pixel sparkles popping gently around lower corners as console lands
+        const anchors = [
+          { x: r.left + 12, y: r.bottom - 14, dx: -1, dy: -0.6 },
+          { x: r.left + 26, y: r.bottom - 4, dx: -0.8, dy: 0.4 },
+          { x: r.left + 8, y: r.bottom - 38, dx: -1.1, dy: -0.9 },
+          { x: r.right - 12, y: r.bottom - 14, dx: 1, dy: -0.6 },
+          { x: r.right - 26, y: r.bottom - 4, dx: 0.8, dy: 0.4 },
+          { x: r.right - 8, y: r.bottom - 38, dx: 1.1, dy: -0.9 },
+          { x: r.left + r.width * 0.25, y: r.top + 8, dx: -0.5, dy: -1.1 },
+          { x: r.right - r.width * 0.25, y: r.top + 8, dx: 0.5, dy: -1.1 },
+        ];
+        anchors.forEach((a, idx) => {
+          puffListRef.current.push({
+            start: now + (idx % 3) * 18,
+            duration: 340 + (idx % 3) * 45,
+            x: a.x,
+            y: a.y,
+            vx: a.dx * (26 + (idx % 3) * 10),
+            vy: a.dy * (24 + (idx % 2) * 12),
+            size: idx % 2 === 0 ? 10 : 8,
+            color: palette[idx % palette.length],
+          });
+        });
+      } else {
+        // 7 crisp pixel dash dust puffs kicking off the trailing edge of the hop
+        const goingSide = mode === 'dash-side';
+        for (let i = 0; i < 7; i++) {
+          const t = (i + 0.5) / 7;
+          const x = desktopNow
+            ? goingSide
+              ? r.right - 6
+              : r.left + 6
+            : r.left + r.width * (0.18 + t * 0.64);
+          const y = desktopNow
+            ? r.top + r.height * (0.2 + t * 0.62)
+            : goingSide
+              ? r.top + 10
+              : r.bottom - 10;
+          const vx = desktopNow
+            ? (goingSide ? 1 : -1) * (34 + (i % 3) * 16)
+            : (t - 0.5) * 58;
+          const vy = desktopNow
+            ? (t - 0.5) * 44 - 10
+            : (goingSide ? -1 : 1) * (30 + (i % 3) * 14);
+          puffListRef.current.push({
+            start: now + i * 16,
+            duration: 310 + (i % 3) * 45,
+            x,
+            y,
+            vx,
+            vy,
+            size: i % 2 === 0 ? 10 : 8,
+            color: palette[i % palette.length],
+          });
+        }
+      }
+      ensureFxLoop();
+    },
+    [ensureFxLoop]
+  );
+
   // Pixel Smear Ribbon synchronized to the newly committed speech bubble position
   const firePixelSmear = useCallback(() => {
     const canvas = smearCanvasRef.current;
@@ -926,51 +1135,40 @@ export function AboutHandheldModal({
       },
     ];
 
-    if (smearRafRef.current !== null) return;
+    ensureFxLoop();
+  }, [ensureFxLoop]);
 
-    const tick = (now: number) => {
-      const c = smearCanvasRef.current;
-      if (!c) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      if (c.width !== Math.floor(vw * dpr) || c.height !== Math.floor(vh * dpr)) {
-        c.width = Math.floor(vw * dpr);
-        c.height = Math.floor(vh * dpr);
-        c.style.width = `${vw}px`;
-        c.style.height = `${vh}px`;
-      }
-      const ctx = c.getContext('2d');
-      if (!ctx) return;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, vw, vh);
+  // Option A Open Sequence: Pocket Toss lands -> LCD power-on flash + Foil sweep + Boot chime + Idle Float
+  useEffect(() => {
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setConsoleMotion('idle');
+      return;
+    }
 
-      smearListRef.current = smearListRef.current.filter((s) => now - s.start < s.duration);
-      for (const s of smearListRef.current) {
-        const p = Math.min(1, (now - s.start) / s.duration);
-        const ease = 1 - Math.pow(1 - p, 3);
-        const blocks = 14;
-        for (let i = 0; i < blocks; i++) {
-          const frac = i / blocks;
-          const localP = Math.max(0, Math.min(1, ease * 1.35 - frac * 0.35));
-          const x = s.x0 + (s.x1 - s.x0) * localP;
-          const y = s.y0 + (s.y1 - s.y0) * localP;
-          const alpha = (1 - p) * (0.4 + 0.6 * (1 - frac));
-          const sz = Math.max(4, Math.round(14 * (1 - p * 0.55) * (1 - frac * 0.4)));
-          ctx.fillStyle = i % 3 === 0 ? `rgba(251, 184, 113, ${alpha})` : `rgba(255, 253, 248, ${alpha})`;
-          ctx.fillRect(Math.round(x - sz / 2), Math.round(y - sz / 2), sz, sz);
-        }
-      }
+    const landTimer = window.setTimeout(() => {
+      setLcdPoweringOn(true);
+      foilTriggerGlintRef.current();
+      emitPixelPuffs('land');
+      playBootChime();
+    }, 370);
 
-      if (smearListRef.current.length > 0) {
-        smearRafRef.current = requestAnimationFrame(tick);
-      } else {
-        ctx.clearRect(0, 0, vw, vh);
-        smearRafRef.current = null;
-      }
+    const flashOffTimer = window.setTimeout(() => {
+      setLcdPoweringOn(false);
+    }, 670);
+
+    const settleTimer = window.setTimeout(() => {
+      setConsoleMotion((cur) => (cur === 'opening' ? 'idle' : cur));
+    }, 600);
+
+    return () => {
+      window.clearTimeout(landTimer);
+      window.clearTimeout(flashOffTimer);
+      window.clearTimeout(settleTimer);
     };
-    smearRafRef.current = requestAnimationFrame(tick);
-  }, []);
+  }, [emitPixelPuffs, playBootChime]);
 
   // Selective Pixel Foil Stamping on the GAME DOM Shell Casing ONLY (masked via foil-mask.png)
   useEffect(() => {
@@ -1157,7 +1355,8 @@ export function AboutHandheldModal({
       }
     };
 
-    typingTimerRef.current = window.setTimeout(tick, 80);
+    const initialDelay = cameFromTitle ? 340 : 80;
+    typingTimerRef.current = window.setTimeout(tick, initialDelay);
 
     return () => {
       if (typingTimerRef.current !== null) {
@@ -1165,15 +1364,17 @@ export function AboutHandheldModal({
         typingTimerRef.current = null;
       }
     };
-  }, [stepIdx, locale, isDesktop, step, playTypeBlip]);
+  }, [stepIdx, locale, isDesktop, step, cameFromTitle, playTypeBlip]);
 
+  // Directional Recoil on button press WITHOUT remounting console (preserves Pixel Foil & 3D tilt)
   const triggerRumble = useCallback((btn: 'red' | 'teal' | null) => {
-    // Restart CSS rumble WITHOUT remounting the console (remounting detached foil canvas / tilt refs)
     const shakeEl = rumbleElRef.current;
     if (shakeEl) {
-      shakeEl.classList.remove('is-rumbling');
+      shakeEl.classList.remove('is-rumbling', 'is-recoil-next', 'is-recoil-prev');
       void shakeEl.offsetWidth;
-      shakeEl.classList.add('is-rumbling');
+      shakeEl.classList.add(
+        btn === 'red' ? 'is-recoil-next' : btn === 'teal' ? 'is-recoil-prev' : 'is-rumbling'
+      );
     }
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       try {
@@ -1189,11 +1390,50 @@ export function AboutHandheldModal({
     foilTriggerGlintRef.current();
   }, []);
 
-  // Fire Pixel Smear synchronized to the new bubble (wait 160ms when bouncing from centered title card)
+  // Hop-Arc Dash motion controller (Center <-> Side) with trailing pixel dust puffs
+  const triggerHopMotion = useCallback(
+    (dir: 'hop-side' | 'hop-center') => {
+      if (motionTimerRef.current !== null) {
+        window.clearTimeout(motionTimerRef.current);
+        motionTimerRef.current = null;
+      }
+      // Clear hover tooltip since the console is leaping away from the cursor
+      setCursorTip((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      setConsoleMotion(dir);
+      window.setTimeout(() => {
+        emitPixelPuffs(dir === 'hop-side' ? 'dash-side' : 'dash-center');
+      }, 90);
+      motionTimerRef.current = window.setTimeout(() => {
+        setConsoleMotion('idle');
+        motionTimerRef.current = null;
+      }, 580);
+    },
+    [emitPixelPuffs]
+  );
+
+  // Snappy Exit close sequence (Option A)
+  const requestClose = useCallback(() => {
+    if (isClosingRef.current) return;
+    isClosingRef.current = true;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      onClose();
+      return;
+    }
+    playCloseBlip();
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      onClose();
+    }, 235);
+  }, [onClose, playCloseBlip]);
+
+  // Fire Pixel Smear synchronized to the new bubble (wait 300ms while Hop-Arc Dash clears bubble slot)
   useLayoutEffect(() => {
     if (bubbleEnterKey === 0 || step.isTitleCard) return;
     if (cameFromTitle) {
-      const id = window.setTimeout(() => firePixelSmear(), 160);
+      const id = window.setTimeout(() => firePixelSmear(), 300);
       return () => window.clearTimeout(id);
     }
     firePixelSmear();
@@ -1201,6 +1441,7 @@ export function AboutHandheldModal({
 
   const navigateStep = useCallback(
     (delta: 1 | -1, btn: 'red' | 'teal') => {
+      if (isClosingRef.current) return;
       const isNext = delta > 0;
 
       if (isTyping && !step.isTitleCard) {
@@ -1220,7 +1461,16 @@ export function AboutHandheldModal({
       const isNewChapter = nextStep.chapter !== step.chapter || Boolean(nextStep.isTitleCard);
 
       playButtonSfx(isNext, isNewChapter);
-      triggerRumble(btn);
+      // Skip small directional recoil during big Hop-Arc Dash so silhouette stays super clean
+      if (Boolean(step.isTitleCard) === Boolean(nextStep.isTitleCard)) {
+        triggerRumble(btn);
+      } else {
+        setPressedBtn(btn);
+        window.setTimeout(() => setPressedBtn((cur) => (cur === btn ? null : cur)), 135);
+        foilTriggerGlintRef.current();
+        triggerHopMotion(nextStep.isTitleCard ? 'hop-center' : 'hop-side');
+      }
+
       setCameFromTitle(Boolean(step.isTitleCard));
       setStepIdx(nextIdx);
       playLcdDither(nextStep.ditherColor);
@@ -1236,20 +1486,28 @@ export function AboutHandheldModal({
       stepIdx,
       playButtonSfx,
       triggerRumble,
+      triggerHopMotion,
       playLcdDither,
     ]
   );
 
   const jumpToChapter = useCallback(
     (ch: 1 | 2 | 3) => {
+      if (isClosingRef.current) return;
       const targetIdx = CHAPTER_START_IDX[ch];
       const targetStep = STORY_STEPS[targetIdx];
       playButtonSfx(true, true);
-      triggerRumble(null);
+      if (!step.isTitleCard) {
+        triggerHopMotion('hop-center');
+        foilTriggerGlintRef.current();
+      } else {
+        triggerRumble(null);
+      }
+      setCameFromTitle(false);
       setStepIdx(targetIdx);
       playLcdDither(targetStep.ditherColor);
     },
-    [playButtonSfx, triggerRumble, playLcdDither]
+    [step.isTitleCard, playButtonSfx, triggerHopMotion, triggerRumble, playLcdDither]
   );
 
   // Keyboard navigation + Escape close
@@ -1257,7 +1515,7 @@ export function AboutHandheldModal({
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
         e.preventDefault();
-        onClose();
+        requestClose();
       } else if (e.code === 'ArrowRight' || e.code === 'Space' || e.code === 'Enter') {
         e.preventDefault();
         navigateStep(1, 'red');
@@ -1268,7 +1526,7 @@ export function AboutHandheldModal({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, navigateStep]);
+  }, [requestClose, navigateStep]);
 
   const handleTipEnter = (kind: 'next' | 'prev') => (e: React.PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
@@ -1313,13 +1571,13 @@ export function AboutHandheldModal({
 
   return (
     <div
-      className="ah-backdrop"
+      className={`ah-backdrop ${isClosing ? 'is-closing' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={locale === 'vi' ? 'Về Dom — Máy chơi game tương tác' : 'About Dom — Interactive Handheld'}
-      onClick={onClose}
+      onClick={requestClose}
     >
-      {/* Pixel Smear Ribbon Canvas */}
+      {/* Pixel Smear Ribbon & Dash Puff Canvas */}
       <canvas ref={smearCanvasRef} className="ah-smear-canvas" aria-hidden="true" />
 
       {/* Cursor-Following Button Tooltip (Desktop mouse hover) */}
@@ -1364,7 +1622,7 @@ export function AboutHandheldModal({
           type="button"
           className="ah-px-btn"
           aria-label={locale === 'vi' ? 'Đóng' : 'Close'}
-          onClick={onClose}
+          onClick={requestClose}
         >
           <span className="ah-px-btn-face ah-px-btn-terra">
             <X className="h-4 w-4" strokeWidth={3} />
@@ -1378,132 +1636,156 @@ export function AboutHandheldModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* GAME DOM HANDHELD CONSOLE */}
-        <div ref={consoleOuterRef} className="ah-console-outer">
-          <div ref={rumbleElRef} className="ah-console-shake">
-            <div ref={consoleTiltRef} className="ah-console-tilt">
-              {/* 1. LCD SCREEN VIEWPORT */}
-              <div
-                ref={lcdViewportRef}
-                className="ah-lcd-viewport"
-                style={{ backgroundColor: step.lcdBg }}
-              >
-                {/* Tiny Diegetic 3-Chapter Cartridge Icon inside Top-Left of LCD */}
-                <div className="ah-lcd-hud">
-                  <svg
-                    width="10"
-                    height="10"
-                    viewBox="0 0 8 8"
-                    className="pixelated shrink-0"
-                    aria-hidden="true"
-                  >
-                    <rect x="1" y="0" width="6" height="8" fill="#FBB871" />
-                    <rect x="2" y="1" width="4" height="3" fill="#5C240C" />
-                    <rect x="2" y="5" width="4" height="1" fill="#FFF3E6" />
-                  </svg>
-                  {([1, 2, 3] as const).map((ch) => (
-                    <button
-                      key={ch}
-                      type="button"
-                      className={`ah-ch-pip ${
-                        step.chapter === ch ? 'is-active' : step.chapter > ch ? 'is-done' : ''
+        <div
+          ref={consoleOuterRef}
+          className={`ah-console-outer ${
+            consoleMotion === 'opening'
+              ? 'is-opening'
+              : consoleMotion === 'hop-side'
+                ? 'is-hop-side'
+                : consoleMotion === 'hop-center'
+                  ? 'is-hop-center'
+                  : ''
+          }`}
+        >
+          <div
+            className={`ah-console-motion ${
+              isClosing
+                ? 'is-closing'
+                : step.isTitleCard && consoleMotion === 'idle'
+                  ? 'is-idle-float'
+                  : ''
+            }`}
+          >
+            <div ref={rumbleElRef} className="ah-console-shake">
+              <div ref={consoleTiltRef} className="ah-console-tilt">
+                {/* 1. LCD SCREEN VIEWPORT */}
+                <div
+                  ref={lcdViewportRef}
+                  className="ah-lcd-viewport"
+                  style={{ backgroundColor: step.lcdBg }}
+                >
+                  {/* Tiny Diegetic 3-Chapter Cartridge Icon inside Top-Left of LCD */}
+                  <div className="ah-lcd-hud">
+                    <svg
+                      width="10"
+                      height="10"
+                      viewBox="0 0 8 8"
+                      className="pixelated shrink-0"
+                      aria-hidden="true"
+                    >
+                      <rect x="1" y="0" width="6" height="8" fill="#FBB871" />
+                      <rect x="2" y="1" width="4" height="3" fill="#5C240C" />
+                      <rect x="2" y="5" width="4" height="1" fill="#FFF3E6" />
+                    </svg>
+                    {([1, 2, 3] as const).map((ch) => (
+                      <button
+                        key={ch}
+                        type="button"
+                        className={`ah-ch-pip ${
+                          step.chapter === ch ? 'is-active' : step.chapter > ch ? 'is-done' : ''
+                        }`}
+                        aria-label={`Chapter ${ch}`}
+                        title={
+                          ch === 1
+                            ? "Hi, I'm Dom"
+                            : ch === 2
+                              ? 'Tiny dot'
+                              : 'Touch the story'
+                        }
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          jumpToChapter(ch);
+                        }}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Minimal 2-Line Chapter Title Card OR Crisp Story Artwork */}
+                  {step.isTitleCard ? (
+                    <div key={`title-${stepIdx}`} className="ah-title-card" aria-live="polite">
+                      <h2 className="ah-title-main">{step.titleMain}</h2>
+                      <span className="ah-title-prompt">{step.prompt[locale]}</span>
+                    </div>
+                  ) : (
+                    <img
+                      key={`art-${stepIdx}`}
+                      src={step.art}
+                      alt="Dom Pixel Story"
+                      draggable={false}
+                      className={`ah-lcd-art ${
+                        step.fullBleed ? 'ah-lcd-art-bleed' : 'ah-lcd-art-contain'
                       }`}
-                      aria-label={`Chapter ${ch}`}
-                      title={
-                        ch === 1
-                          ? "Hi, I'm Dom"
-                          : ch === 2
-                            ? 'Tiny dot'
-                            : 'Touch the story'
-                      }
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        jumpToChapter(ch);
-                      }}
                     />
-                  ))}
+                  )}
+
+                  {/* Retro Game Boy Power-On Scanline Flash when Pocket Toss lands */}
+                  {lcdPoweringOn && <div className="ah-lcd-poweron" aria-hidden="true" />}
+
+                  {/* 50% Finer Bayer 4x4 LCD Transition Canvas */}
+                  <canvas ref={lcdDitherRef} className="ah-lcd-dither" aria-hidden="true" />
                 </div>
 
-                {/* Minimal 2-Line Chapter Title Card OR Crisp Story Artwork */}
-                {step.isTitleCard ? (
-                  <div key={`title-${stepIdx}`} className="ah-title-card" aria-live="polite">
-                    <h2 className="ah-title-main">{step.titleMain}</h2>
-                    <span className="ah-title-prompt">{step.prompt[locale]}</span>
-                  </div>
-                ) : (
-                  <img
-                    key={`art-${stepIdx}`}
-                    src={step.art}
-                    alt="Dom Pixel Story"
-                    draggable={false}
-                    className={`ah-lcd-art ${
-                      step.fullBleed ? 'ah-lcd-art-bleed' : 'ah-lcd-art-contain'
-                    }`}
-                  />
-                )}
+                {/* 2. HANDHELD CONSOLE SHELL (cutout around LCD) */}
+                <img
+                  src={ABOUT_ASSET('shell-cutout.png')}
+                  alt="GAME DOM Handheld Console"
+                  className="ah-shell-img"
+                  draggable={false}
+                />
 
-                {/* 50% Finer Bayer 4x4 LCD Transition Canvas */}
-                <canvas ref={lcdDitherRef} className="ah-lcd-dither" aria-hidden="true" />
+                {/* 3. SELECTIVE PIXEL FOIL STAMPING ON CONSOLE CASING ONLY */}
+                <canvas ref={foilCanvasRef} className="ah-foil-canvas" aria-hidden="true" />
+
+                {/* 4. RED HARDWARE BUTTON (A · NEXT — Continuously blinking invite) */}
+                <button
+                  type="button"
+                  aria-label={locale === 'vi' ? 'Nút Đỏ — Tiếp theo' : 'Red Button — Next'}
+                  className={`ah-hw-btn ah-hw-btn-red ${
+                    pressedBtn === 'red' ? 'is-pressed' : 'is-blinking'
+                  }`}
+                  onClick={() => navigateStep(1, 'red')}
+                  onPointerEnter={handleTipEnter('next')}
+                  onPointerMove={handleTipMove('next')}
+                  onPointerLeave={handleTipLeave}
+                >
+                  <span className="ah-red-beacon" aria-hidden="true" />
+                  <img src={ABOUT_ASSET('btn-red.png')} alt="" draggable={false} />
+                </button>
+
+                {/* 5. TEAL HARDWARE BUTTON (B · BACK) */}
+                <button
+                  type="button"
+                  aria-label={locale === 'vi' ? 'Nút Xanh — Quay lại' : 'Teal Button — Back'}
+                  className={`ah-hw-btn ah-hw-btn-teal ${pressedBtn === 'teal' ? 'is-pressed' : ''}`}
+                  onClick={() => navigateStep(-1, 'teal')}
+                  onPointerEnter={handleTipEnter('prev')}
+                  onPointerMove={handleTipMove('prev')}
+                  onPointerLeave={handleTipLeave}
+                >
+                  <img src={ABOUT_ASSET('btn-teal.png')} alt="" draggable={false} />
+                </button>
+
+                {/* 6. D-PAD LEFT / RIGHT SHORTCUT ZONES */}
+                <button
+                  type="button"
+                  aria-label={locale === 'vi' ? 'D-Pad Trái — Quay lại' : 'D-Pad Left — Back'}
+                  className="ah-dpad-zone ah-dpad-left"
+                  onClick={() => navigateStep(-1, 'teal')}
+                  onPointerEnter={handleTipEnter('prev')}
+                  onPointerMove={handleTipMove('prev')}
+                  onPointerLeave={handleTipLeave}
+                />
+                <button
+                  type="button"
+                  aria-label={locale === 'vi' ? 'D-Pad Phải — Tiếp theo' : 'D-Pad Right — Next'}
+                  className="ah-dpad-zone ah-dpad-right"
+                  onClick={() => navigateStep(1, 'red')}
+                  onPointerEnter={handleTipEnter('next')}
+                  onPointerMove={handleTipMove('next')}
+                  onPointerLeave={handleTipLeave}
+                />
               </div>
-
-              {/* 2. HANDHELD CONSOLE SHELL (cutout around LCD) */}
-              <img
-                src={ABOUT_ASSET('shell-cutout.png')}
-                alt="GAME DOM Handheld Console"
-                className="ah-shell-img"
-                draggable={false}
-              />
-
-              {/* 3. SELECTIVE PIXEL FOIL STAMPING ON CONSOLE CASING ONLY */}
-              <canvas ref={foilCanvasRef} className="ah-foil-canvas" aria-hidden="true" />
-
-              {/* 4. RED HARDWARE BUTTON (A · NEXT — Continuously blinking invite) */}
-              <button
-                type="button"
-                aria-label={locale === 'vi' ? 'Nút Đỏ — Tiếp theo' : 'Red Button — Next'}
-                className={`ah-hw-btn ah-hw-btn-red ${
-                  pressedBtn === 'red' ? 'is-pressed' : 'is-blinking'
-                }`}
-                onClick={() => navigateStep(1, 'red')}
-                onPointerEnter={handleTipEnter('next')}
-                onPointerMove={handleTipMove('next')}
-                onPointerLeave={handleTipLeave}
-              >
-                <span className="ah-red-beacon" aria-hidden="true" />
-                <img src={ABOUT_ASSET('btn-red.png')} alt="" draggable={false} />
-              </button>
-
-              {/* 5. TEAL HARDWARE BUTTON (B · BACK) */}
-              <button
-                type="button"
-                aria-label={locale === 'vi' ? 'Nút Xanh — Quay lại' : 'Teal Button — Back'}
-                className={`ah-hw-btn ah-hw-btn-teal ${pressedBtn === 'teal' ? 'is-pressed' : ''}`}
-                onClick={() => navigateStep(-1, 'teal')}
-                onPointerEnter={handleTipEnter('prev')}
-                onPointerMove={handleTipMove('prev')}
-                onPointerLeave={handleTipLeave}
-              >
-                <img src={ABOUT_ASSET('btn-teal.png')} alt="" draggable={false} />
-              </button>
-
-              {/* 6. D-PAD LEFT / RIGHT SHORTCUT ZONES */}
-              <button
-                type="button"
-                aria-label={locale === 'vi' ? 'D-Pad Trái — Quay lại' : 'D-Pad Left — Back'}
-                className="ah-dpad-zone ah-dpad-left"
-                onClick={() => navigateStep(-1, 'teal')}
-                onPointerEnter={handleTipEnter('prev')}
-                onPointerMove={handleTipMove('prev')}
-                onPointerLeave={handleTipLeave}
-              />
-              <button
-                type="button"
-                aria-label={locale === 'vi' ? 'D-Pad Phải — Tiếp theo' : 'D-Pad Right — Next'}
-                className="ah-dpad-zone ah-dpad-right"
-                onClick={() => navigateStep(1, 'red')}
-                onPointerEnter={handleTipEnter('next')}
-                onPointerMove={handleTipMove('next')}
-                onPointerLeave={handleTipLeave}
-              />
             </div>
           </div>
         </div>

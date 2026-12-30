@@ -22,6 +22,18 @@
   animation: ah-backdrop-in 220ms ease-out both;
 }
 
+.ah-backdrop.is-closing {
+  pointer-events: none;
+  animation: ah-backdrop-out 235ms ease-in forwards;
+}
+
+.ah-backdrop.is-closing .ah-bubble-wrap,
+.ah-backdrop.is-closing .ah-top-controls {
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
 @media (min-width: 768px) {
   .ah-backdrop {
     padding: 36px 24px;
@@ -34,6 +46,15 @@
   }
   to {
     opacity: 1;
+  }
+}
+
+@keyframes ah-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 
@@ -113,6 +134,7 @@
 
 /* Main Responsive Stage: Mobile (Bubble ABOVE Console) · Desktop (Console LEFT, Bubble RIGHT) */
 .ah-stage {
+  --ah-cy: -102px;
   position: relative;
   z-index: 20;
   display: flex;
@@ -128,6 +150,7 @@
 @media (min-width: 768px) {
   .ah-stage {
     --ah-slot-w: min(610px, calc(100vw - 450px));
+    --ah-cx: calc((var(--ah-slot-w) + 28px) / 2);
     flex-direction: row;
     align-items: center;
     justify-content: center;
@@ -137,7 +160,7 @@
 
 /* ============================================================================
    GAME DOM HANDHELD CONSOLE (117 x 136 Exact Pixel Ratio)
-   Centers on Chapter Title Cards & bounces aside with overshoot for dialogue
+   Option A Pocket Toss Open/Close · Hop-Arc Dash · Living Toy Float & Recoil
    ============================================================================ */
 .ah-console-outer {
   position: relative;
@@ -148,13 +171,92 @@
   perspective: 920px;
   pointer-events: auto;
   touch-action: manipulation;
+  transform-origin: center 70%;
   transform: translate3d(0, 0, 0);
-  transition: transform 580ms cubic-bezier(0.28, 1.65, 0.54, 1);
   will-change: transform;
 }
 
 .ah-stage.is-title-stage .ah-console-outer {
-  transform: translate3d(0, -102px, 0);
+  transform: translate3d(0, var(--ah-cy), 0);
+}
+
+/* Mobile Open: Pocket Toss from bottom -> overshoot -> squash brake -> center */
+.ah-console-outer.is-opening {
+  animation: ah-pocket-toss-mobile 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Mobile Hop-Arc Dash: Center <-> Bottom */
+.ah-console-outer.is-hop-side {
+  animation: ah-hop-side-mobile 560ms ease-in-out both;
+}
+
+.ah-console-outer.is-hop-center {
+  animation: ah-hop-center-mobile 560ms ease-in-out both;
+}
+
+@keyframes ah-pocket-toss-mobile {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 105vh, 0) rotate(-14deg) scale(0.84, 1.18);
+  }
+  14% {
+    opacity: 1;
+  }
+  54% {
+    transform: translate3d(0, calc(var(--ah-cy) - 22px), 0) rotate(6deg) scale(0.93, 1.09);
+  }
+  74% {
+    transform: translate3d(0, calc(var(--ah-cy) + 9px), 0) rotate(-2.5deg) scale(1.11, 0.89);
+  }
+  88% {
+    transform: translate3d(0, calc(var(--ah-cy) - 3px), 0) rotate(1deg) scale(0.98, 1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, var(--ah-cy), 0) rotate(0deg) scale(1, 1);
+  }
+}
+
+@keyframes ah-hop-side-mobile {
+  0% {
+    transform: translate3d(0, var(--ah-cy), 0) rotate(0deg) scale(1, 1);
+  }
+  16% {
+    transform: translate3d(0, calc(var(--ah-cy) - 16px), 0) rotate(-3deg) scale(1.08, 0.92);
+  }
+  46% {
+    transform: translate3d(0, calc(var(--ah-cy) * 0.22), 0) rotate(4deg) scale(0.9, 1.13);
+  }
+  70% {
+    transform: translate3d(0, 20px, 0) rotate(-2.5deg) scale(1.12, 0.89);
+  }
+  86% {
+    transform: translate3d(0, -6px, 0) rotate(1deg) scale(0.97, 1.03);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
+  }
+}
+
+@keyframes ah-hop-center-mobile {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
+  }
+  16% {
+    transform: translate3d(0, 15px, 0) rotate(3deg) scale(1.08, 0.92);
+  }
+  46% {
+    transform: translate3d(0, calc(var(--ah-cy) * 0.68), 0) rotate(-4deg) scale(0.9, 1.13);
+  }
+  70% {
+    transform: translate3d(0, calc(var(--ah-cy) - 18px), 0) rotate(2.5deg) scale(1.11, 0.9);
+  }
+  86% {
+    transform: translate3d(0, calc(var(--ah-cy) + 5px), 0) rotate(-1deg) scale(0.98, 1.03);
+  }
+  100% {
+    transform: translate3d(0, var(--ah-cy), 0) rotate(0deg) scale(1, 1);
+  }
 }
 
 @media (min-width: 768px) {
@@ -163,18 +265,160 @@
   }
 
   .ah-stage.is-title-stage .ah-console-outer {
-    transform: translate3d(calc((var(--ah-slot-w) + 28px) / 2), 0, 0);
+    transform: translate3d(var(--ah-cx), 0, 0);
+  }
+
+  .ah-console-outer.is-opening {
+    animation: ah-pocket-toss-desktop 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .ah-console-outer.is-hop-side {
+    animation: ah-hop-side-desktop 560ms ease-in-out both;
+  }
+
+  .ah-console-outer.is-hop-center {
+    animation: ah-hop-center-desktop 560ms ease-in-out both;
   }
 }
 
+@keyframes ah-pocket-toss-desktop {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--ah-cx), 108vh, 0) rotate(-14deg) scale(0.84, 1.18);
+  }
+  14% {
+    opacity: 1;
+  }
+  54% {
+    transform: translate3d(var(--ah-cx), -24px, 0) rotate(6deg) scale(0.93, 1.09);
+  }
+  74% {
+    transform: translate3d(var(--ah-cx), 9px, 0) rotate(-2.5deg) scale(1.11, 0.89);
+  }
+  88% {
+    transform: translate3d(var(--ah-cx), -3px, 0) rotate(1deg) scale(0.98, 1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(var(--ah-cx), 0, 0) rotate(0deg) scale(1, 1);
+  }
+}
+
+@keyframes ah-hop-side-desktop {
+  0% {
+    transform: translate3d(var(--ah-cx), 0, 0) rotate(0deg) scale(1, 1);
+  }
+  16% {
+    transform: translate3d(calc(var(--ah-cx) + 18px), 5px, 0) rotate(4.5deg) scale(0.93, 1.08);
+  }
+  46% {
+    transform: translate3d(calc(var(--ah-cx) * 0.35), -26px, 0) rotate(-9.5deg) scale(1.13, 0.89);
+  }
+  70% {
+    transform: translate3d(-24px, 4px, 0) rotate(5.5deg) scale(0.9, 1.11);
+  }
+  86% {
+    transform: translate3d(7px, -2px, 0) rotate(-1.8deg) scale(1.03, 0.97);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
+  }
+}
+
+@keyframes ah-hop-center-desktop {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
+  }
+  16% {
+    transform: translate3d(-18px, 5px, 0) rotate(-4.5deg) scale(0.93, 1.08);
+  }
+  46% {
+    transform: translate3d(calc(var(--ah-cx) * 0.65), -26px, 0) rotate(9.5deg) scale(1.13, 0.89);
+  }
+  70% {
+    transform: translate3d(calc(var(--ah-cx) + 22px), 4px, 0) rotate(-5.5deg) scale(0.9, 1.11);
+  }
+  86% {
+    transform: translate3d(calc(var(--ah-cx) - 6px), -2px, 0) rotate(1.8deg) scale(1.03, 0.97);
+  }
+  100% {
+    transform: translate3d(var(--ah-cx), 0, 0) rotate(0deg) scale(1, 1);
+  }
+}
+
+/* Living Toy Motion Layer: Idle Float on Title Cards + Snappy Close Exit */
+.ah-console-motion {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: center center;
+}
+
+.ah-console-motion.is-idle-float {
+  animation: ah-idle-float 3.2s ease-in-out infinite;
+}
+
+.ah-console-outer:hover .ah-console-motion.is-idle-float {
+  animation-play-state: paused;
+}
+
+.ah-console-motion.is-closing {
+  animation: ah-pocket-exit 235ms cubic-bezier(0.55, 0, 0.9, 0.45) forwards;
+}
+
+@keyframes ah-idle-float {
+  0%,
+  100% {
+    transform: translate3d(0, -4px, 0) rotate(0.6deg);
+  }
+  50% {
+    transform: translate3d(0, 4px, 0) rotate(-0.6deg);
+  }
+}
+
+@keyframes ah-pocket-exit {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(0, 10px, 0) rotate(3deg) scale(1.07, 0.91);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 110vh, 0) rotate(-16deg) scale(0.84, 1.18);
+  }
+}
+
+/* Directional Recoil on Red (Next) & Teal (Prev) clicks */
 .ah-console-shake {
   position: relative;
   width: 100%;
   height: 100%;
+  transform-origin: center center;
 }
 
 .ah-console-shake.is-rumbling {
   animation: ah-rumble 210ms steps(2, end);
+}
+
+.ah-console-shake.is-recoil-next {
+  animation: ah-recoil-next-mobile 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ah-console-shake.is-recoil-prev {
+  animation: ah-recoil-prev-mobile 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 768px) {
+  .ah-console-shake.is-recoil-next {
+    animation: ah-recoil-next-desktop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ah-console-shake.is-recoil-prev {
+    animation: ah-recoil-prev-desktop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 @keyframes ah-rumble {
@@ -183,6 +427,64 @@
   45% { transform: translate(3px, -2px) rotate(0.9deg); }
   70% { transform: translate(-2px, 1px) rotate(-0.45deg); }
   100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+@keyframes ah-recoil-next-desktop {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1); }
+  28% { transform: translate3d(-7px, 2px, 0) rotate(-2.4deg) scale(1.04, 0.96); }
+  66% { transform: translate3d(2px, -1px, 0) rotate(0.8deg) scale(0.99, 1.01); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1); }
+}
+
+@keyframes ah-recoil-prev-desktop {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1); }
+  28% { transform: translate3d(6px, 2px, 0) rotate(2.4deg) scale(0.97, 1.03); }
+  66% { transform: translate3d(-2px, -1px, 0) rotate(-0.8deg) scale(1.01, 0.99); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1); }
+}
+
+@keyframes ah-recoil-next-mobile {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1); }
+  28% { transform: translate3d(0, 7px, 0) rotate(1.4deg) scale(1.05, 0.95); }
+  66% { transform: translate3d(0, -2px, 0) rotate(-0.5deg) scale(0.99, 1.01); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1); }
+}
+
+@keyframes ah-recoil-prev-mobile {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1); }
+  28% { transform: translate3d(0, 5px, 0) rotate(-1.6deg) scale(1.04, 0.96); }
+  66% { transform: translate3d(0, -2px, 0) rotate(0.5deg) scale(0.99, 1.01); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1); }
+}
+
+/* Retro Handheld LCD Power-On Scanline Flash (Option A landing juice) */
+.ah-lcd-poweron {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 250, 232, 0.25) 0%,
+    rgba(255, 253, 245, 0.96) 50%,
+    rgba(255, 250, 232, 0.25) 100%
+  );
+  animation: ah-lcd-poweron 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes ah-lcd-poweron {
+  0% {
+    opacity: 0.96;
+    transform: scaleY(0.06);
+  }
+  38% {
+    opacity: 0.92;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
 }
 
 .ah-console-tilt {
@@ -605,7 +907,7 @@
 }
 
 .ah-bubble-wrap.is-entering.from-title {
-  animation-delay: 140ms;
+  animation-delay: 300ms;
 }
 
 @keyframes ah-bubble-in-mobile {
@@ -860,7 +1162,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ah-backdrop,
+  .ah-backdrop.is-closing,
+  .ah-console-outer.is-opening,
+  .ah-console-outer.is-hop-side,
+  .ah-console-outer.is-hop-center,
+  .ah-console-motion.is-idle-float,
+  .ah-console-motion.is-closing,
   .ah-console-shake.is-rumbling,
+  .ah-console-shake.is-recoil-next,
+  .ah-console-shake.is-recoil-prev,
+  .ah-lcd-poweron,
   .ah-bubble-wrap.is-entering,
   .ah-lcd-art,
   .ah-title-card,
