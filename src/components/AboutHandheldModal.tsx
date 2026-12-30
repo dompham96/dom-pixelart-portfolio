@@ -535,8 +535,8 @@ const FOIL_PALETTE: ReadonlyArray<[number, number, number]> = [
   [251, 184, 113],
 ];
 
-function resolveResponsiveText(raw: string, isDesktop: boolean): string {
-  return isDesktop ? raw.replace(/¦/g, '\n') : raw.replace(/¦/g, ' ');
+function resolveResponsiveText(raw: string, _isDesktop: boolean): string {
+  return raw.replace(/¦/g, ' ');
 }
 
 function renderRichSegments(text: string): React.ReactNode {
@@ -573,7 +573,7 @@ export function AboutHandheldModal({
   );
   const [typedLen, setTypedLen] = useState(0);
   const [isTyping, setIsTyping] = useState(false);
-  const [rumbleKey, setRumbleKey] = useState(0);
+  const rumbleElRef = useRef<HTMLDivElement | null>(null);
   const [pressedBtn, setPressedBtn] = useState<'red' | 'teal' | null>(null);
   const [bubbleEnterKey, setBubbleEnterKey] = useState(0);
   const [cursorTip, setCursorTip] = useState<{
@@ -1022,7 +1022,13 @@ export function AboutHandheldModal({
   }, [stepIdx, locale, isDesktop, step, playTypeBlip]);
 
   const triggerRumble = useCallback((btn: 'red' | 'teal' | null) => {
-    setRumbleKey((k) => k + 1);
+    // Restart CSS rumble WITHOUT remounting the console (remounting detached foil canvas / tilt refs)
+    const shakeEl = rumbleElRef.current;
+    if (shakeEl) {
+      shakeEl.classList.remove('is-rumbling');
+      void shakeEl.offsetWidth;
+      shakeEl.classList.add('is-rumbling');
+    }
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       try {
         navigator.vibrate(18);
@@ -1220,7 +1226,7 @@ export function AboutHandheldModal({
       <div className="ah-stage" onClick={(e) => e.stopPropagation()}>
         {/* GAME DOM HANDHELD CONSOLE */}
         <div ref={consoleOuterRef} className="ah-console-outer">
-          <div key={rumbleKey} className={`ah-console-shake ${rumbleKey > 0 ? 'is-rumbling' : ''}`}>
+          <div ref={rumbleElRef} className="ah-console-shake">
             <div ref={consoleTiltRef} className="ah-console-tilt">
               {/* 1. LCD SCREEN VIEWPORT */}
               <div
