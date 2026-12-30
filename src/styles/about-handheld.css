@@ -155,7 +155,8 @@
 
 @media (min-width: 768px) {
   .ah-stage {
-    --ah-slot-w: min(610px, calc(100vw - 450px));
+    /* Match typical bubble width (~440px) so [console + bubble] sits visually centered on desktop */
+    --ah-slot-w: min(440px, calc(100vw - 460px));
     --ah-cx: calc((var(--ah-slot-w) + 28px) / 2);
     flex-direction: row;
     align-items: center;
@@ -338,10 +339,6 @@
 
 .ah-console-motion.is-idle-float {
   animation: ah-idle-float 3.2s ease-in-out infinite;
-}
-
-.ah-console-outer:hover .ah-console-motion.is-idle-float {
-  animation-play-state: paused;
 }
 
 .ah-console-motion.is-closing {
@@ -957,20 +954,23 @@
   position: relative;
   z-index: 2;
   width: min(390px, 94vw);
-  min-height: 150px;
+  height: 188px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
   pointer-events: none;
+  overflow: visible;
 }
 
 @media (min-width: 768px) {
   .ah-bubble-slot {
-    width: var(--ah-slot-w, 610px);
+    width: var(--ah-slot-w, 440px);
+    height: auto;
     min-height: 410px;
     align-items: flex-start;
     justify-content: center;
+    overflow: visible;
   }
 }
 
@@ -998,7 +998,8 @@
 
 @media (min-width: 768px) {
   .ah-bubble-frame {
-    max-width: var(--ah-slot-w, 600px);
+    flex-shrink: 0;
+    max-width: min(580px, calc(50vw + var(--ah-slot-w, 440px) / 2 - 245px));
   }
 }
 

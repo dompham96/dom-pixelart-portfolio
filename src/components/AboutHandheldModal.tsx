@@ -321,26 +321,46 @@ const STORY_STEPS: StoryStep[] = [
     bubble: {
       bx: '2px',
       by: '18px',
-      bw: '505px',
+      bw: '420px',
       bp: '18px 26px 38px',
       mbx: '-4px',
       mby: '2px',
-      mbw: '354px',
+      mbw: '340px',
       mtail: '4px',
       mbp: '16px 18px 36px',
     },
     text: {
       vi: {
-        desktop:
-          'Hay những lần lắng nghe câu chuyện\ntừ một NPC vô danh nhưng đầy cảm xúc.\nCó khi chỉ là những bất ngờ\nbên trong hòm kho báu.',
-        mobile:
-          'Hay những lần\nlắng nghe câu chuyện\ntừ một NPC vô danh\nnhưng đầy cảm xúc.\nCó khi chỉ là những bất ngờ\nbên trong hòm kho báu.',
+        desktop: 'Hay những lần lắng nghe\ncâu chuyện từ một NPC vô danh\nnhưng đầy cảm xúc.',
+        mobile: 'Hay những lần lắng nghe\ncâu chuyện từ một NPC\nvô danh nhưng đầy cảm xúc.',
       },
       en: {
-        desktop:
-          'Or listening to a heartfelt story\nfrom a nameless NPC.\nSometimes it is just a little surprise\ninside a treasure chest.',
-        mobile:
-          'Or listening to\na heartfelt story\nfrom a nameless NPC.\nSometimes it is just\na little surprise inside\na treasure chest.',
+        desktop: 'Or listening to a heartfelt story\nfrom a nameless NPC.',
+        mobile: 'Or listening to\na heartfelt story\nfrom a nameless NPC.',
+      },
+    },
+  },
+  {
+    chapter: 2,
+    art: ABOUT_ASSET('moment-game.webp'),
+    lcdBg: '#FFF3DC',
+    ditherColor: '#8C3B16',
+    bubble: {
+      bx: '14px',
+      by: '-28px',
+      bw: '395px',
+      bp: '18px 26px 36px',
+      mbx: '8px',
+      mby: '-6px',
+      mbw: '322px',
+      mtail: '-8px',
+      mbp: '15px 18px 34px',
+    },
+    text: {
+      vi: 'Có khi chỉ là những bất ngờ\nbên trong hòm kho báu.',
+      en: {
+        desktop: 'Sometimes it is just a little surprise\ninside a treasure chest.',
+        mobile: 'Sometimes it is just\na little surprise\ninside a treasure chest.',
       },
     },
   },
@@ -350,28 +370,48 @@ const STORY_STEPS: StoryStep[] = [
     lcdBg: '#235359',
     ditherColor: '#163539',
     bubble: {
-      bx: '14px',
-      by: '-44px',
-      bw: '460px',
-      bp: '18px 26px 38px',
-      mbx: '6px',
+      bx: '6px',
+      by: '-40px',
+      bw: '405px',
+      bp: '18px 26px 36px',
+      mbx: '-6px',
       mby: '-8px',
-      mbw: '346px',
-      mtail: '-6px',
-      mbp: '16px 18px 36px',
+      mbw: '328px',
+      mtail: '6px',
+      mbp: '16px 18px 34px',
     },
     text: {
       vi: {
-        desktop:
-          'Thời điểm này, pixel art đang là\nniềm đam mê lớn của Dom.\nPixel art cho mình nhiều không gian\nđể tưởng tượng,',
-        mobile:
-          'Thời điểm này,\npixel art đang là\nniềm đam mê lớn của Dom.\nPixel art cho mình nhiều\nkhông gian để tưởng tượng,',
+        desktop: 'Thời điểm này,\npixel art đang là niềm đam mê\nlớn của Dom.',
+        mobile: 'Thời điểm này,\npixel art đang là\nniềm đam mê lớn của Dom.',
+      },
+      en: 'Right now, pixel art\nis my biggest passion.',
+    },
+  },
+  {
+    chapter: 2,
+    art: ABOUT_ASSET('art-05.webp'),
+    lcdBg: '#235359',
+    ditherColor: '#163539',
+    bubble: {
+      bx: '16px',
+      by: '18px',
+      bw: '420px',
+      bp: '18px 26px 36px',
+      mbx: '8px',
+      mby: '4px',
+      mbw: '326px',
+      mtail: '-8px',
+      mbp: '16px 18px 34px',
+    },
+    text: {
+      vi: {
+        desktop: 'Pixel art cho mình\nnhiều không gian để tưởng tượng,',
+        mobile: 'Pixel art cho mình\nnhiều không gian\nđể tưởng tượng,',
       },
       en: {
-        desktop:
-          'Right now, pixel art is\nmy biggest passion.\nPixel art gives me endless space\nto let my imagination wander,',
-        mobile:
-          'Right now, pixel art\nis my biggest passion.\nPixel art gives me\nendless space to let\nmy imagination wander,',
+        desktop: 'Pixel art gives me\nendless space to imagine,',
+        mobile: 'Pixel art gives me\nendless space\nto imagine,',
       },
     },
   },
@@ -382,28 +422,45 @@ const STORY_STEPS: StoryStep[] = [
     ditherColor: '#A24016',
     bubble: {
       bx: '4px',
-      by: '28px',
-      bw: '465px',
+      by: '-26px',
+      bw: '405px',
       bp: '18px 26px 38px',
       mbx: '-6px',
-      mby: '4px',
-      mbw: '352px',
+      mby: '-6px',
+      mbw: '332px',
       mtail: '6px',
       mbp: '16px 18px 36px',
     },
     text: {
       vi: {
-        desktop:
-          'là một thử thách thú vị\ntrong hành trình sắp xếp lại\nnhững bề bộn và học cách **"đơn giản hóa"**\nnhững điều mình muốn nói.',
-        mobile:
-          'là một thử thách thú vị\ntrong hành trình\nsắp xếp lại những bề bộn\nvà học cách **"đơn giản hóa"**\nnhững điều mình muốn nói.',
+        desktop: 'là một thử thách thú vị\ntrong hành trình sắp xếp lại\nnhững bề bộn',
+        mobile: 'là một thử thách thú vị\ntrong hành trình\nsắp xếp lại những bề bộn',
       },
       en: {
-        desktop:
-          'a fun challenge along the journey\nof tidying up the clutter\nand learning to **"simplify"**\nwhat I want to say.',
-        mobile:
-          'a fun challenge\nalong the journey\nof tidying up the clutter\nand learning to **"simplify"**\nwhat I want to say.',
+        desktop: 'a fun challenge along\nthe journey of tidying up\nall the clutter',
+        mobile: 'a fun challenge along\nthe journey of tidying\nup all the clutter',
       },
+    },
+  },
+  {
+    chapter: 2,
+    art: ABOUT_ASSET('panic.png'),
+    lcdBg: '#FFF3DC',
+    ditherColor: '#A24016',
+    bubble: {
+      bx: '14px',
+      by: '26px',
+      bw: '410px',
+      bp: '18px 26px 36px',
+      mbx: '8px',
+      mby: '6px',
+      mbw: '338px',
+      mtail: '-8px',
+      mbp: '16px 18px 34px',
+    },
+    text: {
+      vi: 'và học cách **"đơn giản hóa"**\nnhững điều mình muốn nói.',
+      en: 'and learning to **"simplify"**\nwhat I want to say.',
     },
   },
 
@@ -416,7 +473,7 @@ const STORY_STEPS: StoryStep[] = [
     titleMain: 'TOUCH\nTHE STORY',
     prompt: { vi: 'Bấm đỏ để đọc', en: 'Press red to read' },
   },
-  // ==================== CHAPTER 3: TOUCH THE STORY (8 beats) ====================
+  // ==================== CHAPTER 3: TOUCH THE STORY (13 crisp beats) ====================
   {
     chapter: 3,
     art: ABOUT_ASSET('dom-like.png'),
@@ -446,17 +503,41 @@ const STORY_STEPS: StoryStep[] = [
     bubble: {
       bx: '0px',
       by: '16px',
-      bw: '505px',
-      bp: '18px 26px 38px',
-      mbx: '-4px',
+      bw: '410px',
+      bp: '18px 26px 36px',
+      mbx: '-6px',
       mby: '2px',
-      mbw: '354px',
-      mtail: '4px',
+      mbw: '320px',
+      mtail: '6px',
+      mbp: '16px 18px 34px',
+    },
+    text: {
+      vi: {
+        desktop: 'Với Dom đây là một quá trình\nquan sát tìm hiểu',
+        mobile: 'Với Dom đây là\nmột quá trình\nquan sát tìm hiểu',
+      },
+      en: 'To Dom, this is a journey\nof quiet observation',
+    },
+  },
+  {
+    chapter: 3,
+    art: ABOUT_ASSET('moment-snack.webp'),
+    lcdBg: '#FFF3DC',
+    ditherColor: '#8C3B16',
+    bubble: {
+      bx: '14px',
+      by: '-30px',
+      bw: '415px',
+      bp: '18px 26px 38px',
+      mbx: '6px',
+      mby: '-6px',
+      mbw: '340px',
+      mtail: '-6px',
       mbp: '16px 18px 36px',
     },
     text: {
-      vi: 'Với Dom đây là một quá trình\nquan sát tìm hiểu\nvà là tình cảm đặc biệt\ncho những mảnh ghép nhỏ bé\nmà chúng ta đã luôn bỏ lỡ.',
-      en: 'To Dom, this is a journey\nof quiet observation\nand a special fondness\nfor the tiny pieces\nwe have always overlooked.',
+      vi: 'và là tình cảm đặc biệt\ncho những mảnh ghép nhỏ bé\nmà chúng ta đã luôn bỏ lỡ.',
+      en: 'and a special fondness\nfor the tiny pieces\nwe have always overlooked.',
     },
   },
   {
@@ -465,29 +546,61 @@ const STORY_STEPS: StoryStep[] = [
     lcdBg: '#FFF3DC',
     ditherColor: '#472415',
     bubble: {
-      bx: '12px',
-      by: '-40px',
-      bw: '505px',
-      bp: '18px 26px 38px',
-      mbx: '4px',
-      mby: '-6px',
-      mbw: '354px',
-      mtail: '-4px',
-      mbp: '16px 18px 36px',
+      bx: '4px',
+      by: '22px',
+      bw: '355px',
+      bp: '18px 26px 36px',
+      mbx: '-8px',
+      mby: '4px',
+      mbw: '295px',
+      mtail: '8px',
+      mbp: '15px 18px 34px',
     },
     text: {
-      vi: {
-        desktop:
-          'Đó có thể là một ký ức tuổi thơ,\nmột khoảnh khắc bình yên\ncủa cuộc sống hiện đại,\nhay một ước mơ nhỏ bé được giấu kín.',
-        mobile:
-          'Đó có thể là\nmột ký ức tuổi thơ,\nmột khoảnh khắc bình yên\ncủa cuộc sống hiện đại,\nhay một ước mơ nhỏ bé\nđược giấu kín.',
-      },
-      en: {
-        desktop:
-          'It could be a childhood memory,\na quiet moment in modern life,\nor a tiny dream kept safely hidden.',
-        mobile:
-          'It could be\na childhood memory,\na quiet moment\nin modern life,\nor a tiny dream\nkept safely hidden.',
-      },
+      vi: 'Đó có thể là\nmột ký ức tuổi thơ,',
+      en: 'It could be\na childhood memory,',
+    },
+  },
+  {
+    chapter: 3,
+    art: ABOUT_ASSET('moment-cookie.webp'),
+    lcdBg: '#FFF3DC',
+    ditherColor: '#472415',
+    bubble: {
+      bx: '16px',
+      by: '-36px',
+      bw: '390px',
+      bp: '18px 26px 36px',
+      mbx: '8px',
+      mby: '-8px',
+      mbw: '326px',
+      mtail: '-8px',
+      mbp: '15px 18px 34px',
+    },
+    text: {
+      vi: 'một khoảnh khắc bình yên\ncủa cuộc sống hiện đại,',
+      en: 'a quiet moment\nin modern life,',
+    },
+  },
+  {
+    chapter: 3,
+    art: ABOUT_ASSET('moment-cookie.webp'),
+    lcdBg: '#FFF3DC',
+    ditherColor: '#472415',
+    bubble: {
+      bx: '2px',
+      by: '14px',
+      bw: '365px',
+      bp: '18px 26px 36px',
+      mbx: '-6px',
+      mby: '2px',
+      mbw: '305px',
+      mtail: '6px',
+      mbp: '15px 18px 34px',
+    },
+    text: {
+      vi: 'hay một ước mơ nhỏ bé\nđược giấu kín.',
+      en: 'or a tiny dream\nkept safely hidden.',
     },
   },
   {
@@ -497,25 +610,40 @@ const STORY_STEPS: StoryStep[] = [
     lcdBg: '#3A1B0E',
     ditherColor: '#5C240C',
     bubble: {
-      bx: '4px',
-      by: '26px',
-      bw: '435px',
+      bx: '12px',
+      by: '-26px',
+      bw: '410px',
       bp: '18px 26px 38px',
-      mbx: '-10px',
-      mby: '6px',
-      mbw: '322px',
-      mtail: '10px',
+      mbx: '4px',
+      mby: '-6px',
+      mbw: '328px',
+      mtail: '-4px',
       mbp: '16px 18px 36px',
     },
     text: {
-      vi: {
-        desktop: '**Mình tìm kiếm sự đồng cảm**,\ncảm giác vỡ oà, thân thuộc mà mới lạ.',
-        mobile: '**Mình tìm kiếm sự đồng cảm**,\ncảm giác vỡ oà,\nthân thuộc mà mới lạ.',
-      },
-      en: {
-        desktop: '**I look for quiet empathy**,\nthat warm spark, familiar yet brand new.',
-        mobile: '**I look for quiet empathy**,\nthat warm spark,\nfamiliar yet brand new.',
-      },
+      vi: '**Mình tìm kiếm sự đồng cảm**,\ncảm giác vỡ oà,\nthân thuộc mà mới lạ.',
+      en: '**I look for quiet empathy**,\nthat warm spark,\nfamiliar yet brand new.',
+    },
+  },
+  {
+    chapter: 3,
+    art: ABOUT_ASSET('moment-migoi.webp'),
+    lcdBg: '#D6EAE2',
+    ditherColor: '#235359',
+    bubble: {
+      bx: '2px',
+      by: '24px',
+      bw: '365px',
+      bp: '18px 26px 36px',
+      mbx: '-8px',
+      mby: '4px',
+      mbw: '308px',
+      mtail: '8px',
+      mbp: '16px 18px 34px',
+    },
+    text: {
+      vi: '**Mình mong rằng**,\nnhững điều đó cho dù\nnhỏ bé tới đâu',
+      en: '**I hope** that\nno matter how small\nthese moments are,',
     },
   },
   {
@@ -525,28 +653,18 @@ const STORY_STEPS: StoryStep[] = [
     ditherColor: '#235359',
     bubble: {
       bx: '16px',
-      by: '-34px',
-      bw: '510px',
-      bp: '18px 26px 38px',
-      mbx: '6px',
+      by: '-30px',
+      bw: '395px',
+      bp: '18px 26px 36px',
+      mbx: '8px',
       mby: '-8px',
-      mbw: '348px',
-      mtail: '-6px',
-      mbp: '16px 18px 36px',
+      mbw: '332px',
+      mtail: '-8px',
+      mbp: '16px 18px 34px',
     },
     text: {
-      vi: {
-        desktop:
-          '**Mình mong rằng**,\nnhững điều đó cho dù nhỏ bé tới đâu\ncũng cần được **trân trọng và lắng nghe**.',
-        mobile:
-          '**Mình mong rằng**,\nnhững điều đó\ncho dù nhỏ bé tới đâu\ncũng cần được\n**trân trọng và lắng nghe**.',
-      },
-      en: {
-        desktop:
-          '**I hope** that no matter how small,\nthese moments are\n**cherished and heard**.',
-        mobile:
-          '**I hope** that\nno matter how small,\nthese moments are\n**cherished and heard**.',
-      },
+      vi: 'cũng cần được\n**trân trọng và lắng nghe**.',
+      en: 'they are always\n**cherished and heard**.',
     },
   },
   {
@@ -578,23 +696,38 @@ const STORY_STEPS: StoryStep[] = [
     bubble: {
       bx: '14px',
       by: '-28px',
-      bw: '465px',
-      bp: '18px 26px 38px',
-      mbx: '8px',
+      bw: '360px',
+      bp: '18px 26px 36px',
+      mbx: '6px',
       mby: '-6px',
-      mbw: '336px',
-      mtail: '-8px',
-      mbp: '16px 18px 36px',
+      mbw: '290px',
+      mtail: '-6px',
+      mbp: '16px 18px 34px',
     },
     text: {
-      vi: {
-        desktop: 'Hy vọng qua những mẩu chuyện đó\ncó thể giúp bạn tìm thấy\nmột mảnh mà mình bỏ lỡ.',
-        mobile: 'Hy vọng qua\nnhững mẩu chuyện đó\ncó thể giúp bạn tìm thấy\nmột mảnh mà mình bỏ lỡ.',
-      },
-      en: {
-        desktop: 'I hope through these little stories\nyou can find a piece\nyou almost missed.',
-        mobile: 'I hope through\nthese little stories\nyou can find a piece\nyou almost missed.',
-      },
+      vi: 'Hy vọng qua\nnhững mẩu chuyện đó',
+      en: 'I hope through\nthese little stories',
+    },
+  },
+  {
+    chapter: 3,
+    art: ABOUT_ASSET('dom-eat.png'),
+    lcdBg: '#235359',
+    ditherColor: '#163539',
+    bubble: {
+      bx: '2px',
+      by: '22px',
+      bw: '390px',
+      bp: '18px 26px 36px',
+      mbx: '-6px',
+      mby: '4px',
+      mbw: '320px',
+      mtail: '6px',
+      mbp: '16px 18px 34px',
+    },
+    text: {
+      vi: 'có thể giúp bạn tìm thấy\nmột mảnh mà mình bỏ lỡ.',
+      en: 'you can find a piece\nyou almost missed.',
     },
   },
   {
@@ -604,34 +737,50 @@ const STORY_STEPS: StoryStep[] = [
     lcdBg: '#2B1309',
     ditherColor: '#5C240C',
     bubble: {
-      bx: '4px',
-      by: '8px',
-      bw: '455px',
-      bp: '20px 26px 38px',
-      mbx: '0px',
-      mby: '-2px',
-      mbw: '358px',
-      mtail: '0px',
-      mbp: '16px 16px 36px',
+      bx: '2px',
+      by: '18px',
+      bw: '360px',
+      bp: '18px 26px 36px',
+      mbx: '-6px',
+      mby: '2px',
+      mbw: '305px',
+      mtail: '6px',
+      mbp: '16px 18px 34px',
     },
     text: {
-      vi: {
-        desktop:
-          'Kể mình nghe câu chuyện của bạn nhé!\nChúc bạn ngày bình yên\nvà nhiều niềm vui.\n**Tiny dot... touch the story**',
-        mobile:
-          'Kể mình nghe\ncâu chuyện của bạn nhé!\nChúc bạn ngày bình yên\nvà nhiều niềm vui.\n**Tiny dot... touch the story**',
-      },
-      en: {
-        desktop:
-          'Tell me your story sometime!\nWishing you a peaceful,\njoyful day.\n**Tiny dot... touch the story**',
-        mobile:
-          'Tell me your story\nsometime!\nWishing you a peaceful,\njoyful day.\n**Tiny dot... touch the story**',
-      },
+      vi: 'Kể mình nghe\ncâu chuyện của bạn nhé!',
+      en: 'Tell me your story\nsometime!',
+    },
+  },
+  {
+    chapter: 3,
+    art: ABOUT_ASSET('cat-closeup.webp'),
+    fullBleed: true,
+    lcdBg: '#2B1309',
+    ditherColor: '#5C240C',
+    bubble: {
+      bx: '10px',
+      by: '-18px',
+      bw: '430px',
+      bp: '20px 26px 38px',
+      mbx: '0px',
+      mby: '-4px',
+      mbw: '348px',
+      mtail: '0px',
+      mbp: '16px 18px 36px',
+    },
+    text: {
+      vi: 'Chúc bạn ngày bình yên\nvà nhiều niềm vui.\n**Tiny dot... touch the story**',
+      en: 'Wishing you a peaceful,\njoyful day.\n**Tiny dot... touch the story**',
     },
   },
 ];
 
-const CHAPTER_START_IDX: Record<1 | 2 | 3, number> = { 1: 0, 2: 8, 3: 15 };
+const CHAPTER_START_IDX: Record<1 | 2 | 3, number> = {
+  1: Math.max(0, STORY_STEPS.findIndex((s) => s.chapter === 1 && s.isTitleCard)),
+  2: Math.max(0, STORY_STEPS.findIndex((s) => s.chapter === 2 && s.isTitleCard)),
+  3: Math.max(0, STORY_STEPS.findIndex((s) => s.chapter === 3 && s.isTitleCard)),
+};
 
 const BAYER4 = [
   [0, 8, 2, 10],
@@ -1510,9 +1659,17 @@ export function AboutHandheldModal({
         triggerFlipMotion(nextStep.isTitleCard ? 'flip-center' : 'flip-side');
       }
 
+      const lcdChanged =
+        Boolean(step.isTitleCard) !== Boolean(nextStep.isTitleCard) ||
+        Boolean(step.isTitleCard) ||
+        Boolean(nextStep.isTitleCard) ||
+        (!step.isTitleCard && !nextStep.isTitleCard && step.art !== nextStep.art);
+
       setCameFromTitle(Boolean(step.isTitleCard));
       setStepIdx(nextIdx);
-      playLcdDither(nextStep.ditherColor);
+      if (lcdChanged) {
+        playLcdDither(nextStep.ditherColor);
+      }
 
       if (!nextStep.isTitleCard) {
         setBubbleEnterKey((k) => k + 1);
@@ -1743,7 +1900,7 @@ export function AboutHandheldModal({
             className={`ah-console-motion ${
               isClosing
                 ? 'is-closing'
-                : step.isTitleCard && consoleMotion === 'idle' && !isHoldingBack
+                : consoleMotion === 'idle' && !isHoldingBack
                   ? 'is-idle-float'
                   : ''
             }`}
@@ -1812,7 +1969,7 @@ export function AboutHandheldModal({
                           </div>
                         ) : (
                           <img
-                            key={`art-${stepIdx}`}
+                            key={`art-${step.art}`}
                             src={step.art}
                             alt="Dom Pixel Story"
                             draggable={false}
