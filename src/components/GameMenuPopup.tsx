@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   Clock,
   Gamepad2,
@@ -17,6 +17,7 @@ import type { TimeOfDayState } from '../game/engine/TimeOfDay';
 import type { AppMode } from './TopHud';
 import { seasonList } from '../data';
 import { PixelFoilBanner } from './PixelFoilBanner';
+import { soundEngine } from '../audio/SoundEngine';
 
 const BASE = import.meta.env.BASE_URL || '/';
 
@@ -89,12 +90,50 @@ interface GameMenuPopupProps {
   onCycleTimeMode: () => void;
 }
 
+interface MenuSparkle {
+  start: number;
+  duration: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  color: string;
+}
+
+const BANNER_TOSS_STYLES: ReadonlyArray<CSSProperties> = [
+  {
+    '--gm-delay': '0ms',
+    '--gm-exit-delay': '55ms',
+    '--gm-tilt': '-8deg',
+    '--gm-counter': '3deg',
+  } as CSSProperties,
+  {
+    '--gm-delay': '55ms',
+    '--gm-exit-delay': '36ms',
+    '--gm-tilt': '7deg',
+    '--gm-counter': '-2.8deg',
+  } as CSSProperties,
+  {
+    '--gm-delay': '110ms',
+    '--gm-exit-delay': '18ms',
+    '--gm-tilt': '-6deg',
+    '--gm-counter': '2.4deg',
+  } as CSSProperties,
+  {
+    '--gm-delay': '165ms',
+    '--gm-exit-delay': '0ms',
+    '--gm-tilt': '7deg',
+    '--gm-counter': '-2.6deg',
+  } as CSSProperties,
+];
+
 /**
  * Streamlined Frameless Popup Menu:
  * - Only contains the 4 core animated WebP PixelFoil navigation banners:
  *   About Me (Popup) • Gallery (Sub-page) • Shop (Sub-page) • Contact (Popup).
- * - Character Customizer is tucked into a dedicated Shirt Icon button at top;
- *   clicking it opens the Character Customizer Popup on demand.
+ * - Uses Option A Pocket Toss open & Snappy Exit close (matching GAME DOM handheld,
+ *   without Living Toy idle float).
  */
 export function GameMenuPopup({
   mode,
@@ -119,13 +158,139 @@ export function GameMenuPopup({
   onChangeSeason,
   onCycleTimeMode,
 }: GameMenuPopupProps) {
+  const [isOpening, setIsOpening] = useState(true);
+  const [isClosing, setIsClosing] = useState(false);
+  const isClosingRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const fxCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const requestClose = useCallback(() => {
+    if (isClosingRef.current) return;
+    isClosingRef.current = true;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      onClose();
+      return;
+    }
+    soundEngine.playBlip();
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      onClose();
+    }, 245);
+  }, [onClose]);
+
+  useEffect(() => {
+    const settleTimer = window.setTimeout(() => setIsOpening(false), 740);
+    return () => {
+      window.clearTimeout(settleTimer);
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  // Pocket Toss landing sparkles + subtle retro pop chime (matches GAME DOM open juice)
+  useEffect(() => {
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setIsOpening(false);
+      return;
+    }
+
+    let rafId = 0;
+    const sparkles: MenuSparkle[] = [];
+
+    const soundTimer = window.setTimeout(() => {
+      soundEngine.playBubblePop();
+    }, 180);
+
+    const burstTimer = window.setTimeout(() => {
+      const nav = navRef.current;
+      const canvas = fxCanvasRef.current;
+      if (!nav || !canvas) return;
+      const rect = nav.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const colors = ['#FFF6E5', '#FBB871', '#E26A3E', '#9EE6FF'];
+      const now = performance.now();
+
+      for (let i = 0; i < 10; i++) {
+        const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.25;
+        const rx = rect.width * 0.46;
+        const ry = rect.height * 0.42;
+        const speed = 28 + Math.random() * 28;
+        sparkles.push({
+          start: now,
+          duration: 380 + Math.random() * 140,
+          x: cx + Math.cos(angle) * rx,
+          y: cy + Math.sin(angle) * ry,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 14,
+          size: i % 2 === 0 ? 6 : 4,
+          color: colors[i % colors.length],
+        });
+      }
+
+      const tick = (tNow: number) => {
+        const c = fxCanvasRef.current;
+        if (!c) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        if (c.width !== Math.floor(vw * dpr) || c.height !== Math.floor(vh * dpr)) {
+          c.width = Math.floor(vw * dpr);
+          c.height = Math.floor(vh * dpr);
+          c.style.width = `${vw}px`;
+          c.style.height = `${vh}px`;
+        }
+        const ctx = c.getContext('2d');
+        if (!ctx) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, vw, vh);
+
+        let alive = 0;
+        for (const sp of sparkles) {
+          const p = (tNow - sp.start) / sp.duration;
+          if (p >= 1) continue;
+          alive++;
+          const ease = 1 - Math.pow(1 - p, 2.4);
+          const x = sp.x + sp.vx * ease;
+          const y = sp.y + sp.vy * ease + 12 * p * p;
+          const sz = Math.max(2, Math.round((sp.size * (1 - p * 0.78)) / 2) * 2);
+          ctx.globalAlpha = p < 0.75 ? 0.92 : Math.max(0, (1 - p) * 3.6);
+          ctx.fillStyle = sp.color;
+          ctx.fillRect(Math.round(x - sz / 2), Math.round(y - sz / 2), sz, sz);
+        }
+        ctx.globalAlpha = 1;
+
+        if (alive > 0) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          ctx.clearRect(0, 0, vw, vh);
+          rafId = 0;
+        }
+      };
+
+      rafId = requestAnimationFrame(tick);
+    }, 310);
+
+    return () => {
+      window.clearTimeout(soundTimer);
+      window.clearTimeout(burstTimer);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'Escape') onClose();
+      if (e.code === 'Escape') requestClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [requestClose]);
 
   const handleCycleSeason = () => {
     const idx = seasonList.findIndex((s) => s.id === season.id);
@@ -145,19 +310,27 @@ export function GameMenuPopup({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[var(--dom-overlay)] p-3 backdrop-blur-[4px] sm:p-4"
+      className={`gm-backdrop ${isClosing ? 'is-closing' : ''} fixed inset-0 z-50 flex items-center justify-center ${
+        isOpening || isClosing ? 'overflow-hidden' : 'overflow-x-hidden overflow-y-auto'
+      } bg-[var(--dom-overlay)] p-3 backdrop-blur-[4px] sm:p-4`}
       role="dialog"
       aria-modal="true"
       aria-label={locale === 'vi' ? 'Menu Dom Pixel Art' : 'Dom Pixel Art Menu'}
-      onClick={onClose}
+      onClick={requestClose}
     >
+      {/* Crisp pixel sparkle burst on Pocket Toss landing */}
+      <canvas ref={fxCanvasRef} className="gm-fx-canvas" aria-hidden="true" />
+
       {/* Frameless Floating Column (No outer box, no permanent character panel!) */}
       <div
-        className="animate-dom-sheet relative my-auto flex w-full max-w-[276px] flex-col gap-2.5 sm:max-w-[288px]"
+        className="relative z-10 my-auto flex w-full max-w-[276px] flex-col gap-2.5 sm:max-w-[288px]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Row: Dedicated Character Customizer Icon + Quick Controls + Close */}
-        <div className="flex items-center justify-between gap-2">
+        <div
+          className="gm-utility-row flex items-center justify-between gap-2"
+          style={{ '--gm-util-delay': '130ms' } as CSSProperties}
+        >
           <div className="flex items-center gap-1.5">
             {/* Dedicated Character Customizer Icon (Opens Popup on Click) */}
             <button
@@ -240,7 +413,7 @@ export function GameMenuPopup({
             <button
               id="menu-close-btn"
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               aria-label={locale === 'vi' ? 'Đóng Menu' : 'Close Menu'}
               className="dom-btn-shell h-11 w-11"
             >
@@ -253,48 +426,60 @@ export function GameMenuPopup({
 
         {/* CORE MENU: ONLY the 4 Floating Animated WebP PixelFoil Banners */}
         <nav
+          ref={navRef}
           aria-label={locale === 'vi' ? 'Các khu vực trang web' : 'Site Destinations'}
           className="flex flex-col gap-3"
         >
           {/* 1. About Me -> Popup */}
-          <PixelFoilBanner
-            src={`${BASE}assets/ui/banner-about.webp`}
-            alt={locale === 'vi' ? 'Về Dom — Pixel Artist (About Me)' : 'About Me — Dom Pixel Artist'}
-            nativeWidth={120}
-            nativeHeight={60}
-            onSelect={onOpenAbout}
-          />
+          <div className="gm-banner-slot" style={BANNER_TOSS_STYLES[0]}>
+            <PixelFoilBanner
+              src={`${BASE}assets/ui/banner-about.webp`}
+              alt={locale === 'vi' ? 'Về Dom — Pixel Artist (About Me)' : 'About Me — Dom Pixel Artist'}
+              nativeWidth={120}
+              nativeHeight={60}
+              onSelect={onOpenAbout}
+            />
+          </div>
 
           {/* 2. Gallery -> Full Sub-page */}
-          <PixelFoilBanner
-            src={`${BASE}assets/ui/banner-gallery.webp`}
-            alt={locale === 'vi' ? 'Dom Gallery — Kho tranh Pixel Art' : 'Dom Gallery'}
-            nativeWidth={120}
-            nativeHeight={65}
-            onSelect={onOpenGallery}
-          />
+          <div className="gm-banner-slot" style={BANNER_TOSS_STYLES[1]}>
+            <PixelFoilBanner
+              src={`${BASE}assets/ui/banner-gallery.webp`}
+              alt={locale === 'vi' ? 'Dom Gallery — Kho tranh Pixel Art' : 'Dom Gallery'}
+              nativeWidth={120}
+              nativeHeight={65}
+              onSelect={onOpenGallery}
+            />
+          </div>
 
           {/* 3. Shop -> Full Sub-page */}
-          <PixelFoilBanner
-            src={`${BASE}assets/ui/banner-shop.webp`}
-            alt={locale === 'vi' ? 'Shop — Merch, Commission & Collab' : 'Shop — Merch, Commission & Collab'}
-            nativeWidth={120}
-            nativeHeight={44}
-            onSelect={onOpenShop}
-          />
+          <div className="gm-banner-slot" style={BANNER_TOSS_STYLES[2]}>
+            <PixelFoilBanner
+              src={`${BASE}assets/ui/banner-shop.webp`}
+              alt={locale === 'vi' ? 'Shop — Merch, Commission & Collab' : 'Shop — Merch, Commission & Collab'}
+              nativeWidth={120}
+              nativeHeight={44}
+              onSelect={onOpenShop}
+            />
+          </div>
 
           {/* 4. Contact -> Popup */}
-          <PixelFoilBanner
-            src={`${BASE}assets/ui/banner-contact.webp`}
-            alt={locale === 'vi' ? 'Liên hệ Dom (Contact)' : 'Contact Dom'}
-            nativeWidth={120}
-            nativeHeight={44}
-            onSelect={onOpenContact}
-          />
+          <div className="gm-banner-slot" style={BANNER_TOSS_STYLES[3]}>
+            <PixelFoilBanner
+              src={`${BASE}assets/ui/banner-contact.webp`}
+              alt={locale === 'vi' ? 'Liên hệ Dom (Contact)' : 'Contact Dom'}
+              nativeWidth={120}
+              nativeHeight={44}
+              onSelect={onOpenContact}
+            />
+          </div>
         </nav>
 
         {/* Discreet Utility Icon Strip (SFX / VI-EN / Time / Season / Mobile D-Pad) */}
-        <div className="flex items-center justify-center gap-1.5 pt-1">
+        <div
+          className="gm-utility-row flex items-center justify-center gap-1.5 pt-1"
+          style={{ '--gm-util-delay': '230ms' } as CSSProperties}
+        >
           <button
             type="button"
             onClick={onToggleAudio}

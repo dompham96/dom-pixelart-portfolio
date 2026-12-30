@@ -632,6 +632,106 @@ body,
   animation: crt-roll 6.5s linear infinite;
 }
 
+/* ============================================================================
+   GameMenuPopup — Option A Pocket Toss Open & Snappy Exit Close (No Idle Float)
+   Matches GAME DOM handheld toss physics with crisp staggered cascade
+   ============================================================================ */
+.gm-backdrop {
+  animation: gm-backdrop-in 210ms ease-out both;
+}
+
+.gm-backdrop.is-closing {
+  pointer-events: none;
+  animation: gm-backdrop-out 245ms ease-in forwards;
+}
+
+.gm-fx-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  pointer-events: none;
+}
+
+.gm-banner-slot {
+  transform-origin: center 72%;
+  will-change: transform, opacity;
+  animation: gm-pocket-toss 540ms cubic-bezier(0.22, 1, 0.36, 1) var(--gm-delay, 0ms) both;
+}
+
+.gm-backdrop.is-closing .gm-banner-slot {
+  animation: gm-pocket-exit 210ms cubic-bezier(0.55, 0, 0.9, 0.45) var(--gm-exit-delay, 0ms) forwards;
+}
+
+.gm-utility-row {
+  animation: gm-utility-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--gm-util-delay, 130ms) both;
+}
+
+.gm-backdrop.is-closing .gm-utility-row {
+  opacity: 0;
+  transform: scale(0.9);
+  animation: none;
+  transition: opacity 130ms ease, transform 130ms ease;
+}
+
+@keyframes gm-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes gm-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes gm-pocket-toss {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 82vh, 0) rotate(var(--gm-tilt, -8deg)) scale(0.84, 1.18);
+  }
+  14% {
+    opacity: 1;
+  }
+  54% {
+    transform: translate3d(0, -18px, 0) rotate(var(--gm-counter, 3deg)) scale(0.93, 1.08);
+  }
+  74% {
+    transform: translate3d(0, 7px, 0) rotate(calc(var(--gm-tilt, -8deg) * 0.16)) scale(1.1, 0.9);
+  }
+  88% {
+    transform: translate3d(0, -2px, 0) rotate(calc(var(--gm-counter, 3deg) * 0.3)) scale(0.98, 1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
+  }
+}
+
+@keyframes gm-pocket-exit {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
+  }
+  26% {
+    opacity: 1;
+    transform: translate3d(0, 8px, 0) rotate(var(--gm-counter, 2.5deg)) scale(1.06, 0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 88vh, 0) rotate(var(--gm-tilt, -8deg)) scale(0.84, 1.16);
+  }
+}
+
+@keyframes gm-utility-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-slow,
   .animate-pixel-blink,
@@ -642,6 +742,11 @@ body,
   .animate-start-aura,
   .animate-start-ripple,
   .animate-start-absorb,
+  .gm-backdrop,
+  .gm-backdrop.is-closing,
+  .gm-banner-slot,
+  .gm-backdrop.is-closing .gm-banner-slot,
+  .gm-utility-row,
   .crt-scanlines,
   .crt-beam {
     animation: none !important;
@@ -649,7 +754,8 @@ body,
   .dom-btn-face,
   .pixel-btn,
   .dom-toy-toggle,
-  .dom-toy-thumb {
+  .dom-toy-thumb,
+  .gm-backdrop.is-closing .gm-utility-row {
     transition: none !important;
   }
 }
