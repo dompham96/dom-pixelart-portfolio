@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Volume2, VolumeX, X } from 'lucide-react';
 import type { Locale } from '../types/content';
 import '../styles/about-handheld.css';
@@ -18,6 +18,8 @@ interface BubbleGeom {
   mbp: string;
 }
 
+type ResponsiveLineText = string | { desktop: string; mobile: string };
+
 interface TitleCardStep {
   chapter: 1 | 2 | 3;
   isTitleCard: true;
@@ -35,7 +37,7 @@ interface DialogueStep {
   lcdBg: string;
   ditherColor: string;
   bubble: BubbleGeom;
-  text: Record<Locale, string>;
+  text: Record<Locale, ResponsiveLineText>;
 }
 
 type StoryStep = TitleCardStep | DialogueStep;
@@ -60,16 +62,19 @@ const STORY_STEPS: StoryStep[] = [
       bx: '2px',
       by: '-36px',
       bw: '470px',
-      bp: '20px 26px',
+      bp: '18px 26px 38px',
       mbx: '-6px',
       mby: '-6px',
       mbw: '340px',
       mtail: '6px',
-      mbp: '16px 20px',
+      mbp: '16px 20px 36px',
     },
     text: {
-      vi: 'Chào bạn, mình là Dom (tên thật là Phú Sỹ),¦nhưng cứ gọi mình là Dom nhé!',
-      en: "Hi there, I'm Dom (real name Phú Sỹ),¦but just call me Dom!",
+      vi: {
+        desktop: 'Chào bạn, mình là Dom\n(tên thật là Phú Sỹ),\nnhưng cứ gọi mình là Dom nhé!',
+        mobile: 'Chào bạn, mình là Dom\n(tên thật là Phú Sỹ),\nnhưng cứ gọi\nmình là Dom nhé!',
+      },
+      en: "Hi there, I'm Dom\n(real name Phú Sỹ),\nbut just call me Dom!",
     },
   },
   {
@@ -81,12 +86,12 @@ const STORY_STEPS: StoryStep[] = [
       bx: '14px',
       by: '22px',
       bw: '250px',
-      bp: '16px 24px',
+      bp: '16px 24px 36px',
       mbx: '14px',
       mby: '6px',
       mbw: '232px',
       mtail: '-14px',
-      mbp: '14px 18px',
+      mbp: '14px 18px 34px',
     },
     text: {
       vi: 'Dom thì mê game,',
@@ -102,16 +107,19 @@ const STORY_STEPS: StoryStep[] = [
       bx: '-2px',
       by: '-52px',
       bw: '265px',
-      bp: '16px 24px',
+      bp: '16px 24px 36px',
       mbx: '-16px',
       mby: '-10px',
       mbw: '248px',
       mtail: '16px',
-      mbp: '14px 18px',
+      mbp: '14px 18px 34px',
     },
     text: {
       vi: 'rất thích quan sát',
-      en: 'love observing tiny things,',
+      en: {
+        desktop: 'love observing tiny things,',
+        mobile: 'love observing\ntiny things,',
+      },
     },
   },
   {
@@ -123,16 +131,16 @@ const STORY_STEPS: StoryStep[] = [
       bx: '18px',
       by: '14px',
       bw: '325px',
-      bp: '18px 24px',
+      bp: '18px 24px 36px',
       mbx: '10px',
       mby: '4px',
       mbw: '292px',
       mtail: '-10px',
-      mbp: '15px 18px',
+      mbp: '15px 18px 34px',
     },
     text: {
-      vi: 'và hay chìm đắm trong¦những tưởng tượng.',
-      en: 'and love getting lost¦in imagination.',
+      vi: 'và hay chìm đắm trong\nnhững tưởng tượng.',
+      en: 'and love getting lost\nin imagination.',
     },
   },
   {
@@ -144,16 +152,22 @@ const STORY_STEPS: StoryStep[] = [
       bx: '4px',
       by: '-40px',
       bw: '445px',
-      bp: '20px 26px',
+      bp: '18px 26px 38px',
       mbx: '-4px',
       mby: '-8px',
       mbw: '348px',
       mtail: '4px',
-      mbp: '16px 18px',
+      mbp: '16px 18px 36px',
     },
     text: {
-      vi: 'Mình dễ bị phân tâm bởi những chi tiết¦nhỏ nhất, những điều thường bị bỏ quên.',
-      en: 'I get distracted by the tiniest details,¦the little things people often overlook.',
+      vi: {
+        desktop: 'Mình dễ bị phân tâm\nbởi những chi tiết nhỏ nhất,\nnhững điều thường bị bỏ quên.',
+        mobile: 'Mình dễ bị phân tâm bởi\nnhững chi tiết nhỏ nhất,\nnhững điều thường\nbị bỏ quên.',
+      },
+      en: {
+        desktop: 'I get distracted by\nthe tiniest details,\nthe little things people\noften overlook.',
+        mobile: 'I get distracted by\nthe tiniest details,\nthe little things\npeople often overlook.',
+      },
     },
   },
   {
@@ -165,16 +179,22 @@ const STORY_STEPS: StoryStep[] = [
       bx: '16px',
       by: '34px',
       bw: '310px',
-      bp: '18px 26px',
+      bp: '18px 26px 36px',
       mbx: '12px',
       mby: '8px',
       mbw: '272px',
       mtail: '-12px',
-      mbp: '15px 20px',
+      mbp: '15px 20px 34px',
     },
     text: {
-      vi: 'Và mình **yêu** những điều đó!',
-      en: 'And I **love** those little things!',
+      vi: {
+        desktop: 'Và mình **yêu** những điều đó!',
+        mobile: 'Và mình **yêu**\nnhững điều đó!',
+      },
+      en: {
+        desktop: 'And I **love** those little things!',
+        mobile: 'And I **love**\nthose little things!',
+      },
     },
   },
   {
@@ -186,16 +206,22 @@ const STORY_STEPS: StoryStep[] = [
       bx: '2px',
       by: '-18px',
       bw: '430px',
-      bp: '20px 26px',
+      bp: '18px 26px 38px',
       mbx: '-8px',
       mby: '-4px',
       mbw: '332px',
       mtail: '8px',
-      mbp: '16px 20px',
+      mbp: '16px 20px 36px',
     },
     text: {
-      vi: 'Mình tin rằng... Những điều **vĩ đại**¦... xuất phát từ những điểm nhỏ bé …',
-      en: 'I believe... **Great** things¦... always start from tiny dots …',
+      vi: {
+        desktop: 'Mình tin rằng...\nNhững điều **vĩ đại**...\nxuất phát từ những điểm nhỏ bé…',
+        mobile: 'Mình tin rằng...\nNhững điều **vĩ đại**...\nxuất phát từ\nnhững điểm nhỏ bé…',
+      },
+      en: {
+        desktop: 'I believe...\n**Great** things...\nalways start from tiny dots…',
+        mobile: 'I believe...\n**Great** things...\nalways start from\ntiny dots…',
+      },
     },
   },
 
@@ -218,16 +244,19 @@ const STORY_STEPS: StoryStep[] = [
       bx: '12px',
       by: '-42px',
       bw: '340px',
-      bp: '18px 26px',
+      bp: '18px 26px 36px',
       mbx: '10px',
       mby: '-8px',
       mbw: '302px',
       mtail: '-10px',
-      mbp: '15px 20px',
+      mbp: '15px 20px 34px',
     },
     text: {
-      vi: 'Dom tìm thấy niềm vui¦từ những thứ nhỏ bé ấy.',
-      en: 'I find genuine joy¦in those tiny little things.',
+      vi: 'Dom tìm thấy niềm vui\ntừ những thứ nhỏ bé ấy.',
+      en: {
+        desktop: 'I find genuine joy\nin those tiny little things.',
+        mobile: 'I find genuine joy\nin those tiny\nlittle things.',
+      },
     },
   },
   {
@@ -239,16 +268,22 @@ const STORY_STEPS: StoryStep[] = [
       bx: '0px',
       by: '24px',
       bw: '445px',
-      bp: '20px 26px',
+      bp: '18px 26px 38px',
       mbx: '-6px',
       mby: '4px',
       mbw: '344px',
       mtail: '6px',
-      mbp: '16px 18px',
+      mbp: '16px 18px 36px',
     },
     text: {
-      vi: 'Chúng lấp lánh mang trong mình bao lớp¦câu chuyện thú vị chờ ta khám phá.',
-      en: 'They shimmer with hidden layers¦of stories waiting to be discovered.',
+      vi: {
+        desktop: 'Chúng lấp lánh mang trong mình\nbao lớp câu chuyện thú vị\nchờ ta khám phá.',
+        mobile: 'Chúng lấp lánh\nmang trong mình bao lớp\ncâu chuyện thú vị\nchờ ta khám phá.',
+      },
+      en: {
+        desktop: 'They shimmer with hidden layers\nof stories waiting to be discovered.',
+        mobile: 'They shimmer with\nhidden layers of stories\nwaiting to be discovered.',
+      },
     },
   },
   {
@@ -260,16 +295,22 @@ const STORY_STEPS: StoryStep[] = [
       bx: '16px',
       by: '-30px',
       bw: '420px',
-      bp: '20px 26px',
+      bp: '18px 26px 38px',
       mbx: '8px',
       mby: '-10px',
       mbw: '326px',
       mtail: '-8px',
-      mbp: '16px 18px',
+      mbp: '16px 18px 36px',
     },
     text: {
-      vi: 'Như cậu bé chìm đắm trong dungeon¦và vô tình tìm được lối đi bí mật.',
-      en: 'Like a kid lost in a dungeon¦stumbling upon a secret passage.',
+      vi: {
+        desktop: 'Như cậu bé chìm đắm trong dungeon\nvà vô tình tìm được lối đi bí mật.',
+        mobile: 'Như cậu bé chìm đắm\ntrong dungeon\nvà vô tình tìm được\nlối đi bí mật.',
+      },
+      en: {
+        desktop: 'Like a kid lost in a dungeon\nstumbling upon a secret passage.',
+        mobile: 'Like a kid lost\nin a dungeon\nstumbling upon\na secret passage.',
+      },
     },
   },
   {
@@ -281,16 +322,26 @@ const STORY_STEPS: StoryStep[] = [
       bx: '2px',
       by: '18px',
       bw: '505px',
-      bp: '20px 26px',
+      bp: '18px 26px 38px',
       mbx: '-4px',
       mby: '2px',
       mbw: '354px',
       mtail: '4px',
-      mbp: '16px 16px',
+      mbp: '16px 18px 36px',
     },
     text: {
-      vi: 'Hay những lần lắng nghe câu chuyện từ một NPC¦vô danh nhưng đầy cảm xúc. Có khi chỉ là¦những bất ngờ bên trong hòm kho báu.',
-      en: 'Or listening to a heartfelt story from a¦nameless NPC. Sometimes it is just a¦little surprise inside a treasure chest.',
+      vi: {
+        desktop:
+          'Hay những lần lắng nghe câu chuyện\ntừ một NPC vô danh nhưng đầy cảm xúc.\nCó khi chỉ là những bất ngờ\nbên trong hòm kho báu.',
+        mobile:
+          'Hay những lần\nlắng nghe câu chuyện\ntừ một NPC vô danh\nnhưng đầy cảm xúc.\nCó khi chỉ là những bất ngờ\nbên trong hòm kho báu.',
+      },
+      en: {
+        desktop:
+          'Or listening to a heartfelt story\nfrom a nameless NPC.\nSometimes it is just a little surprise\ninside a treasure chest.',
+        mobile:
+          'Or listening to\na heartfelt story\nfrom a nameless NPC.\nSometimes it is just\na little surprise inside\na treasure chest.',
+      },
     },
   },
   {
@@ -302,16 +353,26 @@ const STORY_STEPS: StoryStep[] = [
       bx: '14px',
       by: '-44px',
       bw: '460px',
-      bp: '20px 26px',
+      bp: '18px 26px 38px',
       mbx: '6px',
       mby: '-8px',
       mbw: '346px',
       mtail: '-6px',
-      mbp: '16px 18px',
+      mbp: '16px 18px 36px',
     },
     text: {
-      vi: 'Thời điểm này, pixel art đang là¦niềm đam mê lớn của Dom. Pixel art¦cho mình nhiều không gian để tưởng tượng,',
-      en: 'Right now, pixel art is my biggest passion.¦Pixel art gives me endless space¦to let my imagination wander,',
+      vi: {
+        desktop:
+          'Thời điểm này, pixel art đang là\nniềm đam mê lớn của Dom.\nPixel art cho mình nhiều không gian\nđể tưởng tượng,',
+        mobile:
+          'Thời điểm này,\npixel art đang là\nniềm đam mê lớn của Dom.\nPixel art cho mình nhiều\nkhông gian để tưởng tượng,',
+      },
+      en: {
+        desktop:
+          'Right now, pixel art is\nmy biggest passion.\nPixel art gives me endless space\nto let my imagination wander,',
+        mobile:
+          'Right now, pixel art\nis my biggest passion.\nPixel art gives me\nendless space to let\nmy imagination wander,',
+      },
     },
   },
   {
@@ -323,16 +384,26 @@ const STORY_STEPS: StoryStep[] = [
       bx: '4px',
       by: '28px',
       bw: '465px',
-      bp: '20px 26px',
+      bp: '18px 26px 38px',
       mbx: '-6px',
       mby: '4px',
       mbw: '352px',
       mtail: '6px',
-      mbp: '16px 16px',
+      mbp: '16px 18px 36px',
     },
     text: {
-      vi: 'là một thử thách thú vị trong hành trình¦sắp xếp lại những bề bộn và học cách¦**"đơn giản hóa"** những điều mình muốn nói.',
-      en: 'a fun challenge along the journey¦of tidying up the clutter and learning to¦**"simplify"** what I want to say.',
+      vi: {
+        desktop:
+          'là một thử thách thú vị\ntrong hành trình sắp xếp lại\nnhững bề bộn và học cách **"đơn giản hóa"**\nnhững điều mình muốn nói.',
+        mobile:
+          'là một thử thách thú vị\ntrong hành trình\nsắp xếp lại những bề bộn\nvà học cách **"đơn giản hóa"**\nnhững điều mình muốn nói.',
+      },
+      en: {
+        desktop:
+          'a fun challenge along the journey\nof tidying up the clutter\nand learning to **"simplify"**\nwhat I want to say.',
+        mobile:
+          'a fun challenge\nalong the journey\nof tidying up the clutter\nand learning to **"simplify"**\nwhat I want to say.',
+      },
     },
   },
 
@@ -355,12 +426,12 @@ const STORY_STEPS: StoryStep[] = [
       bx: '14px',
       by: '-36px',
       bw: '355px',
-      bp: '20px 26px',
+      bp: '18px 26px 38px',
       mbx: '12px',
       mby: '-8px',
       mbw: '296px',
       mtail: '-12px',
-      mbp: '16px 20px',
+      mbp: '16px 20px 36px',
     },
     text: {
       vi: '**Chuyện của những chấm nhỏ**\n**Chuyện nhỏ như con thỏ.**',
@@ -376,16 +447,16 @@ const STORY_STEPS: StoryStep[] = [
       bx: '0px',
       by: '16px',
       bw: '505px',
-      bp: '20px 26px',
+      bp: '18px 26px 38px',
       mbx: '-4px',
       mby: '2px',
       mbw: '354px',
       mtail: '4px',
-      mbp: '16px 16px',
+      mbp: '16px 18px 36px',
     },
     text: {
-      vi: 'Với Dom đây là một quá trình quan sát tìm hiểu¦và là tình cảm đặc biệt cho những mảnh ghép¦nhỏ bé mà chúng ta đã luôn bỏ lỡ.',
-      en: 'To Dom, this is a journey of quiet observation¦and a special fondness for the tiny pieces¦that we have always overlooked.',
+      vi: 'Với Dom đây là một quá trình\nquan sát tìm hiểu\nvà là tình cảm đặc biệt\ncho những mảnh ghép nhỏ bé\nmà chúng ta đã luôn bỏ lỡ.',
+      en: 'To Dom, this is a journey\nof quiet observation\nand a special fondness\nfor the tiny pieces\nwe have always overlooked.',
     },
   },
   {
@@ -397,16 +468,26 @@ const STORY_STEPS: StoryStep[] = [
       bx: '12px',
       by: '-40px',
       bw: '505px',
-      bp: '20px 26px',
+      bp: '18px 26px 38px',
       mbx: '4px',
       mby: '-6px',
       mbw: '354px',
       mtail: '-4px',
-      mbp: '16px 16px',
+      mbp: '16px 18px 36px',
     },
     text: {
-      vi: 'Đó có thể là một ký ức tuổi thơ,¦một khoảnh khắc bình yên của cuộc sống¦hiện đại, hay một ước mơ nhỏ bé được giấu kín.',
-      en: 'It could be a childhood memory,¦a quiet moment in modern life,¦or a tiny dream kept safely hidden.',
+      vi: {
+        desktop:
+          'Đó có thể là một ký ức tuổi thơ,\nmột khoảnh khắc bình yên\ncủa cuộc sống hiện đại,\nhay một ước mơ nhỏ bé được giấu kín.',
+        mobile:
+          'Đó có thể là\nmột ký ức tuổi thơ,\nmột khoảnh khắc bình yên\ncủa cuộc sống hiện đại,\nhay một ước mơ nhỏ bé\nđược giấu kín.',
+      },
+      en: {
+        desktop:
+          'It could be a childhood memory,\na quiet moment in modern life,\nor a tiny dream kept safely hidden.',
+        mobile:
+          'It could be\na childhood memory,\na quiet moment\nin modern life,\nor a tiny dream\nkept safely hidden.',
+      },
     },
   },
   {
@@ -419,16 +500,22 @@ const STORY_STEPS: StoryStep[] = [
       bx: '4px',
       by: '26px',
       bw: '435px',
-      bp: '20px 26px',
+      bp: '18px 26px 38px',
       mbx: '-10px',
       mby: '6px',
       mbw: '322px',
       mtail: '10px',
-      mbp: '16px 18px',
+      mbp: '16px 18px 36px',
     },
     text: {
-      vi: '**Mình tìm kiếm sự đồng cảm**,¦cảm giác vỡ oà, thân thuộc mà mới lạ.',
-      en: '**I look for quiet empathy**,¦that warm spark, familiar yet brand new.',
+      vi: {
+        desktop: '**Mình tìm kiếm sự đồng cảm**,\ncảm giác vỡ oà, thân thuộc mà mới lạ.',
+        mobile: '**Mình tìm kiếm sự đồng cảm**,\ncảm giác vỡ oà,\nthân thuộc mà mới lạ.',
+      },
+      en: {
+        desktop: '**I look for quiet empathy**,\nthat warm spark, familiar yet brand new.',
+        mobile: '**I look for quiet empathy**,\nthat warm spark,\nfamiliar yet brand new.',
+      },
     },
   },
   {
@@ -440,16 +527,26 @@ const STORY_STEPS: StoryStep[] = [
       bx: '16px',
       by: '-34px',
       bw: '510px',
-      bp: '20px 26px',
+      bp: '18px 26px 38px',
       mbx: '6px',
       mby: '-8px',
       mbw: '348px',
       mtail: '-6px',
-      mbp: '16px 18px',
+      mbp: '16px 18px 36px',
     },
     text: {
-      vi: '**Mình mong rằng**, những điều đó cho dù nhỏ bé¦tới đâu cũng cần được **trân trọng và lắng nghe**.',
-      en: '**I hope** that no matter how small they are,¦these moments are **cherished and heard**.',
+      vi: {
+        desktop:
+          '**Mình mong rằng**,\nnhững điều đó cho dù nhỏ bé tới đâu\ncũng cần được **trân trọng và lắng nghe**.',
+        mobile:
+          '**Mình mong rằng**,\nnhững điều đó\ncho dù nhỏ bé tới đâu\ncũng cần được\n**trân trọng và lắng nghe**.',
+      },
+      en: {
+        desktop:
+          '**I hope** that no matter how small,\nthese moments are\n**cherished and heard**.',
+        mobile:
+          '**I hope** that\nno matter how small,\nthese moments are\n**cherished and heard**.',
+      },
     },
   },
   {
@@ -461,16 +558,16 @@ const STORY_STEPS: StoryStep[] = [
       bx: '0px',
       by: '22px',
       bw: '360px',
-      bp: '18px 26px',
+      bp: '18px 26px 36px',
       mbx: '-14px',
       mby: '6px',
       mbw: '276px',
       mtail: '14px',
-      mbp: '15px 18px',
+      mbp: '15px 18px 34px',
     },
     text: {
-      vi: 'Vì nó là một phần¦tạo nên con người chúng ta.',
-      en: 'Because they are a part¦of who we truly are.',
+      vi: 'Vì nó là một phần\ntạo nên con người chúng ta.',
+      en: 'Because they are a part\nof who we truly are.',
     },
   },
   {
@@ -482,16 +579,22 @@ const STORY_STEPS: StoryStep[] = [
       bx: '14px',
       by: '-28px',
       bw: '465px',
-      bp: '20px 26px',
+      bp: '18px 26px 38px',
       mbx: '8px',
       mby: '-6px',
       mbw: '336px',
       mtail: '-8px',
-      mbp: '16px 18px',
+      mbp: '16px 18px 36px',
     },
     text: {
-      vi: 'Hy vọng qua những mẩu chuyện đó có thể¦giúp bạn tìm thấy một mảnh mà mình bỏ lỡ.',
-      en: 'I hope through these little stories you can¦find a piece you almost missed.',
+      vi: {
+        desktop: 'Hy vọng qua những mẩu chuyện đó\ncó thể giúp bạn tìm thấy\nmột mảnh mà mình bỏ lỡ.',
+        mobile: 'Hy vọng qua\nnhững mẩu chuyện đó\ncó thể giúp bạn tìm thấy\nmột mảnh mà mình bỏ lỡ.',
+      },
+      en: {
+        desktop: 'I hope through these little stories\nyou can find a piece\nyou almost missed.',
+        mobile: 'I hope through\nthese little stories\nyou can find a piece\nyou almost missed.',
+      },
     },
   },
   {
@@ -504,16 +607,26 @@ const STORY_STEPS: StoryStep[] = [
       bx: '4px',
       by: '8px',
       bw: '455px',
-      bp: '22px 26px',
+      bp: '20px 26px 38px',
       mbx: '0px',
       mby: '-2px',
       mbw: '358px',
       mtail: '0px',
-      mbp: '16px 14px',
+      mbp: '16px 16px 36px',
     },
     text: {
-      vi: 'Kể mình nghe câu chuyện của bạn nhé!\nChúc bạn ngày bình yên và nhiều niềm vui.\n**Tiny dot... touch the story**',
-      en: 'Tell me your story sometime!\nWishing you a peaceful, joyful day.\n**Tiny dot... touch the story**',
+      vi: {
+        desktop:
+          'Kể mình nghe câu chuyện của bạn nhé!\nChúc bạn ngày bình yên\nvà nhiều niềm vui.\n**Tiny dot... touch the story**',
+        mobile:
+          'Kể mình nghe\ncâu chuyện của bạn nhé!\nChúc bạn ngày bình yên\nvà nhiều niềm vui.\n**Tiny dot... touch the story**',
+      },
+      en: {
+        desktop:
+          'Tell me your story sometime!\nWishing you a peaceful,\njoyful day.\n**Tiny dot... touch the story**',
+        mobile:
+          'Tell me your story\nsometime!\nWishing you a peaceful,\njoyful day.\n**Tiny dot... touch the story**',
+      },
     },
   },
 ];
@@ -535,18 +648,36 @@ const FOIL_PALETTE: ReadonlyArray<[number, number, number]> = [
   [251, 184, 113],
 ];
 
-function resolveResponsiveText(raw: string, _isDesktop: boolean): string {
-  return raw.replace(/¦/g, ' ');
+interface RichToken {
+  text: string;
+  bold: boolean;
 }
 
-function renderRichSegments(text: string): React.ReactNode {
-  const parts = text.split(/(\*\*.*?\*\*)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
-      return <strong key={idx}>{part.slice(2, -2)}</strong>;
-    }
-    return <span key={idx}>{part}</span>;
-  });
+function resolveResponsiveText(raw: ResponsiveLineText, isDesktop: boolean): string {
+  return typeof raw === 'string' ? raw : isDesktop ? raw.desktop : raw.mobile;
+}
+
+function parseRichTokens(text: string): RichToken[] {
+  return text
+    .split(/(\*\*[^*]+\*\*)/g)
+    .filter(Boolean)
+    .map((part) =>
+      part.startsWith('**') && part.endsWith('**')
+        ? { text: part.slice(2, -2), bold: true }
+        : { text: part, bold: false }
+    );
+}
+
+function renderTypedRichTokens(tokens: ReadonlyArray<RichToken>, limit: number): React.ReactNode[] {
+  let remaining = limit;
+  const out: React.ReactNode[] = [];
+  for (let i = 0; i < tokens.length && remaining > 0; i++) {
+    const tok = tokens[i];
+    const slice = tok.text.slice(0, remaining);
+    remaining -= slice.length;
+    out.push(tok.bold ? <strong key={i}>{slice}</strong> : <span key={i}>{slice}</span>);
+  }
+  return out;
 }
 
 interface SmearParticle {
@@ -566,7 +697,6 @@ export function AboutHandheldModal({
   onClose: () => void;
 }) {
   const [stepIdx, setStepIdx] = useState(0);
-  const [hasInteracted, setHasInteracted] = useState(false);
   const [sfxEnabled, setSfxEnabled] = useState(true);
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true
@@ -589,6 +719,7 @@ export function AboutHandheldModal({
   const lcdDitherRef = useRef<HTMLCanvasElement | null>(null);
   const foilCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const smearCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const bubbleFrameRef = useRef<HTMLDivElement | null>(null);
   const bubbleWrapRef = useRef<HTMLDivElement | null>(null);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -602,9 +733,12 @@ export function AboutHandheldModal({
   const typingTimerRef = useRef<number | null>(null);
 
   const step = STORY_STEPS[stepIdx];
-  const fullPlainText = step.isTitleCard
-    ? ''
-    : resolveResponsiveText(step.text[locale], isDesktop).replace(/\*\*/g, '');
+  const resolvedRichText = useMemo(
+    () => (step.isTitleCard ? '' : resolveResponsiveText(step.text[locale], isDesktop)),
+    [step, locale, isDesktop]
+  );
+  const richTokens = useMemo(() => parseRichTokens(resolvedRichText), [resolvedRichText]);
+  const fullPlainText = useMemo(() => resolvedRichText.replace(/\*\*/g, ''), [resolvedRichText]);
 
   // Track viewport breakpoint for balanced desktop vs mobile text wrapping
   useEffect(() => {
@@ -760,25 +894,36 @@ export function AboutHandheldModal({
     ditherRafRef.current = requestAnimationFrame(frame);
   }, []);
 
-  // Pixel Smear Ribbon shooting from LCD viewport to Comic Speech Bubble
+  // Pixel Smear Ribbon synchronized to the newly committed speech bubble position
   const firePixelSmear = useCallback(() => {
     const canvas = smearCanvasRef.current;
     const lcd = lcdViewportRef.current;
-    const bub = bubbleWrapRef.current;
-    if (!canvas || !lcd || !bub) return;
+    const frame = bubbleFrameRef.current;
+    if (!canvas || !lcd || !frame) return;
 
     const lr = lcd.getBoundingClientRect();
-    const br = bub.getBoundingClientRect();
-    if (br.width === 0 || lr.width === 0) return;
+    const fr = frame.getBoundingClientRect();
+    if (fr.width === 0 || lr.width === 0) return;
 
-    smearListRef.current.push({
-      start: performance.now(),
-      duration: 280,
-      x0: lr.left + lr.width * 0.52,
-      y0: lr.top + lr.height * 0.45,
-      x1: br.left + br.width * 0.5,
-      y1: br.top + br.height * 0.5,
-    });
+    const desktopNow = window.innerWidth >= 768;
+    const x0 = desktopNow ? lr.left + lr.width * 0.65 : lr.left + lr.width * 0.5;
+    const y0 = desktopNow ? lr.top + lr.height * 0.46 : lr.top + lr.height * 0.3;
+    // Target the exact initial spawn zone of the newly committed bubble
+    const x1 = desktopNow
+      ? fr.left + Math.min(54, fr.width * 0.35)
+      : fr.left + Math.min(64, fr.width * 0.45);
+    const y1 = fr.top + Math.min(44, fr.height * 0.5);
+
+    smearListRef.current = [
+      {
+        start: performance.now(),
+        duration: 340,
+        x0,
+        y0,
+        x1,
+        y1,
+      },
+    ];
 
     if (smearRafRef.current !== null) return;
 
@@ -1043,9 +1188,14 @@ export function AboutHandheldModal({
     foilTriggerGlintRef.current();
   }, []);
 
+  // Fire Pixel Smear synchronously AFTER React commits the new bubble's settled position
+  useLayoutEffect(() => {
+    if (bubbleEnterKey === 0 || step.isTitleCard) return;
+    firePixelSmear();
+  }, [bubbleEnterKey, step.isTitleCard, firePixelSmear]);
+
   const navigateStep = useCallback(
     (delta: 1 | -1, btn: 'red' | 'teal') => {
-      setHasInteracted(true);
       const isNext = delta > 0;
 
       if (isTyping && !step.isTitleCard) {
@@ -1071,7 +1221,6 @@ export function AboutHandheldModal({
 
       if (!nextStep.isTitleCard) {
         setBubbleEnterKey((k) => k + 1);
-        requestAnimationFrame(() => firePixelSmear());
       }
     },
     [
@@ -1082,13 +1231,11 @@ export function AboutHandheldModal({
       playButtonSfx,
       triggerRumble,
       playLcdDither,
-      firePixelSmear,
     ]
   );
 
   const jumpToChapter = useCallback(
     (ch: 1 | 2 | 3) => {
-      setHasInteracted(true);
       const targetIdx = CHAPTER_START_IDX[ch];
       const targetStep = STORY_STEPS[targetIdx];
       playButtonSfx(true, true);
@@ -1303,17 +1450,19 @@ export function AboutHandheldModal({
               {/* 3. SELECTIVE PIXEL FOIL STAMPING ON CONSOLE CASING ONLY */}
               <canvas ref={foilCanvasRef} className="ah-foil-canvas" aria-hidden="true" />
 
-              {/* 4. RED HARDWARE BUTTON (A · NEXT) */}
+              {/* 4. RED HARDWARE BUTTON (A · NEXT — Continuously blinking invite) */}
               <button
                 type="button"
                 aria-label={locale === 'vi' ? 'Nút Đỏ — Tiếp theo' : 'Red Button — Next'}
-                className={`ah-hw-btn ah-hw-btn-red ${pressedBtn === 'red' ? 'is-pressed' : ''}`}
+                className={`ah-hw-btn ah-hw-btn-red ${
+                  pressedBtn === 'red' ? 'is-pressed' : 'is-blinking'
+                }`}
                 onClick={() => navigateStep(1, 'red')}
                 onPointerEnter={handleTipEnter('next')}
                 onPointerMove={handleTipMove('next')}
                 onPointerLeave={handleTipLeave}
               >
-                {!hasInteracted && <span className="ah-red-beacon" aria-hidden="true" />}
+                <span className="ah-red-beacon" aria-hidden="true" />
                 <img src={ABOUT_ASSET('btn-red.png')} alt="" draggable={false} />
               </button>
 
@@ -1356,28 +1505,101 @@ export function AboutHandheldModal({
         {/* ULTRA-MINIMAL COMIC SPEECH BUBBLE (Hidden on Chapter Title Cards) */}
         <section className="ah-bubble-slot" aria-live="polite" style={bubbleVars}>
           <div className="ah-bubble-anchor">
-            <div
-              ref={bubbleWrapRef}
-              key={`bub-${bubbleEnterKey}`}
-              className={`ah-bubble-wrap ${
-                step.isTitleCard ? 'is-hidden-title' : 'is-entering'
-              }`}
-            >
-              <div className="ah-tail-desktop" aria-hidden="true" />
-              <div className="ah-bubble-face">
+            <div ref={bubbleFrameRef} className="ah-bubble-frame">
+              {/* Invisible full-size ghost locks final (x, y) so typed characters NEVER jump */}
+              <div className="ah-bubble-ghost" aria-hidden="true">
                 <p className="ah-bubble-text">
-                  {!step.isTitleCard &&
-                    (isTyping ? (
-                      <>
-                        {fullPlainText.slice(0, typedLen)}
-                        <span className="ah-typing-cursor" aria-hidden="true" />
-                      </>
-                    ) : (
-                      renderRichSegments(resolveResponsiveText(step.text[locale], isDesktop))
-                    ))}
+                  {!step.isTitleCard && (
+                    <>
+                      {renderTypedRichTokens(richTokens, fullPlainText.length)}
+                      <span className="ah-typing-cursor ah-cursor-ghost" />
+                    </>
+                  )}
                 </p>
               </div>
-              <div className="ah-tail-mobile" aria-hidden="true" />
+
+              {/* Visible pixel bubble grows smoothly right & down alongside the cursor */}
+              <div
+                ref={bubbleWrapRef}
+                key={`bub-${bubbleEnterKey}`}
+                className={`ah-bubble-wrap ${
+                  step.isTitleCard ? 'is-hidden-title' : 'is-entering'
+                }`}
+              >
+                <div className="ah-tail-desktop" aria-hidden="true" />
+                <div className="ah-bubble-face">
+                  <p className="ah-bubble-text">
+                    {!step.isTitleCard && (
+                      <>
+                        {renderTypedRichTokens(richTokens, isTyping ? typedLen : fullPlainText.length)}
+                        {isTyping && <span className="ah-typing-cursor" aria-hidden="true" />}
+                      </>
+                    )}
+                  </p>
+
+                  {/* 2 Minimal Pixel Triangle Controls inside Bottom-Right Corner */}
+                  {!step.isTitleCard && (
+                    <div className="ah-bubble-nav">
+                      <button
+                        type="button"
+                        className="ah-bubble-tri ah-bubble-tri-prev"
+                        aria-label={locale === 'vi' ? 'Quay lại' : 'Previous'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleTipLeave();
+                          navigateStep(-1, 'teal');
+                        }}
+                        onPointerEnter={handleTipEnter('prev')}
+                        onPointerMove={handleTipMove('prev')}
+                        onPointerLeave={handleTipLeave}
+                      >
+                        <svg
+                          width="10"
+                          height="12"
+                          viewBox="0 0 5 7"
+                          shapeRendering="crispEdges"
+                          aria-hidden="true"
+                        >
+                          <rect x="4" y="0" width="1" height="7" fill="currentColor" />
+                          <rect x="3" y="1" width="1" height="5" fill="currentColor" />
+                          <rect x="2" y="2" width="1" height="3" fill="currentColor" />
+                          <rect x="1" y="3" width="1" height="1" fill="currentColor" />
+                        </svg>
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`ah-bubble-tri ah-bubble-tri-next ${
+                          !isTyping ? 'is-ready' : ''
+                        }`}
+                        aria-label={locale === 'vi' ? 'Tiếp theo' : 'Next'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleTipLeave();
+                          navigateStep(1, 'red');
+                        }}
+                        onPointerEnter={handleTipEnter('next')}
+                        onPointerMove={handleTipMove('next')}
+                        onPointerLeave={handleTipLeave}
+                      >
+                        <svg
+                          width="10"
+                          height="12"
+                          viewBox="0 0 5 7"
+                          shapeRendering="crispEdges"
+                          aria-hidden="true"
+                        >
+                          <rect x="0" y="0" width="1" height="7" fill="currentColor" />
+                          <rect x="1" y="1" width="1" height="5" fill="currentColor" />
+                          <rect x="2" y="2" width="1" height="3" fill="currentColor" />
+                          <rect x="3" y="3" width="1" height="1" fill="currentColor" />
+                        </svg>
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div className="ah-tail-mobile" aria-hidden="true" />
+              </div>
             </div>
           </div>
         </section>

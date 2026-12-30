@@ -425,6 +425,26 @@
   height: 8.82%;
 }
 
+.ah-hw-btn-red.is-blinking img {
+  animation: ah-red-blink 1.05s ease-in-out infinite;
+}
+
+.ah-hw-btn-red:hover img {
+  filter: brightness(1.22) drop-shadow(0 0 8px rgba(255, 118, 68, 0.95));
+}
+
+@keyframes ah-red-blink {
+  0%,
+  100% {
+    filter: brightness(0.98) drop-shadow(0 0 2px rgba(255, 96, 52, 0.35));
+    transform: scale(1);
+  }
+  50% {
+    filter: brightness(1.36) saturate(1.22) drop-shadow(0 0 9px rgba(255, 132, 74, 0.96));
+    transform: scale(1.06);
+  }
+}
+
 .ah-hw-btn-teal {
   left: 71.79%;
   top: 86.76%;
@@ -432,23 +452,28 @@
   height: 8.82%;
 }
 
-/* Subtle pulsing ring on Red button before first press */
+/* Continuous inviting pulse ring around Red button */
 .ah-red-beacon {
   position: absolute;
   inset: -6px;
   pointer-events: none;
-  border: 2px solid rgba(255, 214, 150, 0.9);
+  border: 2px solid rgba(255, 206, 138, 0.92);
   border-radius: 9999px;
-  animation: ah-beacon 1.5s ease-out infinite;
+  animation: ah-beacon 1.15s ease-out infinite;
+}
+
+.ah-hw-btn-red.is-pressed .ah-red-beacon {
+  opacity: 0;
+  animation: none;
 }
 
 @keyframes ah-beacon {
   0% {
-    transform: scale(0.86);
-    opacity: 0.9;
+    transform: scale(0.84);
+    opacity: 0.92;
   }
   100% {
-    transform: scale(1.48);
+    transform: scale(1.52);
     opacity: 0;
   }
 }
@@ -479,11 +504,12 @@
 
 /* ============================================================================
    ULTRA-MINIMAL COMIC SPEECH BUBBLE (Mobile ABOVE · Desktop RIGHT)
+   Ghost-framed so already-typed letters NEVER shift while box grows with cursor
    ============================================================================ */
 .ah-bubble-slot {
   position: relative;
   width: min(390px, 94vw);
-  min-height: 138px;
+  min-height: 150px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -492,19 +518,19 @@
 
 @media (min-width: 768px) {
   .ah-bubble-slot {
-    width: 600px;
-    min-height: 380px;
+    width: 610px;
+    min-height: 410px;
     align-items: flex-start;
     justify-content: center;
   }
 }
 
+/* Instant snap on beat switch so Pixel Smear targets exact new bubble position */
 .ah-bubble-anchor {
   width: 100%;
   display: flex;
   justify-content: center;
   transform: translate3d(var(--mbx, 0px), var(--mby, 0px), 0);
-  transition: transform 340ms cubic-bezier(0.34, 1.38, 0.64, 1);
 }
 
 @media (min-width: 768px) {
@@ -514,33 +540,64 @@
   }
 }
 
-.ah-bubble-wrap {
+.ah-bubble-frame {
   position: relative;
-  width: min(calc(var(--mbw, 336px) * 1.08), 94vw);
+  display: inline-block;
+  width: max-content;
   max-width: 94vw;
+}
+
+@media (min-width: 768px) {
+  .ah-bubble-frame {
+    max-width: 600px;
+  }
+}
+
+.ah-bubble-ghost {
+  visibility: hidden;
+  pointer-events: none;
+  min-width: 120px;
+  min-height: 92px;
+  padding: var(--mbp, 16px 20px 36px);
+  /* Match bottom mobile tail height so vertical alignment stays exact */
+  margin-bottom: 12px;
+}
+
+@media (min-width: 768px) {
+  .ah-bubble-ghost {
+    min-height: 96px;
+    padding: var(--bp, 18px 26px 38px);
+    margin-bottom: 0;
+  }
+}
+
+.ah-bubble-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  min-width: 120px;
+  max-width: 100%;
   filter:
     drop-shadow(0 6px 0 rgba(36, 14, 5, 0.78))
     drop-shadow(0 14px 22px rgba(18, 6, 2, 0.45));
-  transition:
-    opacity 200ms ease,
-    transform 240ms cubic-bezier(0.34, 1.36, 0.64, 1);
+  transition: opacity 180ms ease;
 }
 
 .ah-bubble-wrap.is-hidden-title {
   opacity: 0;
-  transform: translateY(10px) scale(0.92);
   pointer-events: none;
   animation: none !important;
 }
 
 .ah-bubble-wrap.is-entering {
-  animation: ah-bubble-in-mobile 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: ah-bubble-in-mobile 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 @keyframes ah-bubble-in-mobile {
   0% {
     opacity: 0;
-    transform: translateY(16px) scale(0.92);
+    transform: translateY(12px) scale(0.92);
   }
   100% {
     opacity: 1;
@@ -551,7 +608,7 @@
 @keyframes ah-bubble-in-desktop {
   0% {
     opacity: 0;
-    transform: translateX(-22px) scale(0.93);
+    transform: translateX(-16px) scale(0.93);
   }
   100% {
     opacity: 1;
@@ -560,29 +617,18 @@
 }
 
 @media (min-width: 768px) {
-  .ah-bubble-wrap {
-    width: auto;
-    min-width: 215px;
-    max-width: min(calc(var(--bw, 420px) * 1.22), 600px);
-  }
-
-  .ah-bubble-wrap.is-hidden-title {
-    transform: translateX(-16px) scale(0.92);
-  }
-
   .ah-bubble-wrap.is-entering {
-    animation: ah-bubble-in-desktop 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation: ah-bubble-in-desktop 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
 }
 
 /* 2-1-2 Pixel Notched Speech Bubble Face */
 .ah-bubble-face {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 90px;
-  padding: var(--mbp, 15px 18px);
+  display: block;
+  min-width: 120px;
+  min-height: 92px;
+  padding: var(--mbp, 16px 20px 36px);
   background: #fffdf8;
   color: #3a1b0e;
   clip-path: polygon(
@@ -606,17 +652,15 @@
 
 @media (min-width: 768px) {
   .ah-bubble-face {
-    min-height: 84px;
-    padding: var(--bp, 18px 24px);
+    min-height: 96px;
+    padding: var(--bp, 18px 26px 38px);
   }
 }
 
 .ah-bubble-text {
   margin: 0;
-  width: 100%;
-  text-align: center;
-  text-wrap: balance;
-  white-space: pre-line;
+  text-align: left;
+  white-space: pre-wrap;
   font-size: 29px;
   line-height: 1.34;
   color: #3a1b0e;
@@ -637,6 +681,11 @@
   animation: ah-cursor-blink 0.65s steps(2, end) infinite;
 }
 
+.ah-cursor-ghost {
+  animation: none !important;
+  visibility: hidden;
+}
+
 @media (min-width: 768px) {
   .ah-bubble-text {
     font-size: 33px;
@@ -652,6 +701,69 @@
   50%, 100% { opacity: 0; }
 }
 
+/* 2 Minimal Pixel Triangle Controls inside Bottom-Right Corner of Speech Bubble */
+.ah-bubble-nav {
+  position: absolute;
+  right: 12px;
+  bottom: 9px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ah-bubble-tri {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 90ms ease, color 120ms ease, background-color 120ms ease;
+}
+
+.ah-bubble-tri-prev {
+  color: #a67c60;
+}
+
+.ah-bubble-tri-prev:hover {
+  color: #1e6b73;
+  background: rgba(30, 107, 115, 0.12);
+}
+
+.ah-bubble-tri-next {
+  color: #bf5c30;
+}
+
+.ah-bubble-tri-next:hover {
+  color: #8c3b16;
+  background: rgba(191, 92, 48, 0.14);
+}
+
+.ah-bubble-tri-next.is-ready svg {
+  animation: ah-tri-nudge 1s steps(2, end) infinite;
+}
+
+.ah-bubble-tri:active {
+  transform: translateY(1px) scale(0.92);
+}
+
+@keyframes ah-tri-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+    opacity: 0.92;
+  }
+  50% {
+    transform: translateX(2px);
+    opacity: 1;
+  }
+}
+
 .ah-tail-desktop {
   display: none;
 }
@@ -662,8 +774,6 @@
   height: 14px;
   margin: -2px auto 0;
   background: #fffdf8;
-  transform: translateX(var(--mtail, 0px));
-  transition: transform 300ms cubic-bezier(0.34, 1.38, 0.64, 1);
   clip-path: polygon(
     1px 0, 25px 0, 25px 2px, 23px 2px, 23px 4px, 21px 4px, 21px 6px,
     19px 6px, 19px 8px, 17px 8px, 17px 10px, 15px 10px, 15px 12px, 14px 12px,
@@ -681,8 +791,7 @@
     display: block;
     position: absolute;
     left: -12px;
-    top: 50%;
-    transform: translateY(-50%);
+    top: 30px;
     width: 14px;
     height: 26px;
     background: #fffdf8;
@@ -742,11 +851,12 @@
   .ah-lcd-art,
   .ah-title-card,
   .ah-red-beacon,
+  .ah-hw-btn-red.is-blinking img,
+  .ah-bubble-tri-next.is-ready svg,
   .ah-title-prompt {
     animation: none !important;
   }
   .ah-console-tilt,
-  .ah-bubble-anchor,
   .ah-bubble-wrap {
     transition: none !important;
   }
