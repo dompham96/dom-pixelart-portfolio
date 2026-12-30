@@ -13,10 +13,10 @@
   overflow: hidden;
   padding: 58px 16px 20px;
   font-family: 'SVN-Coders-Crux', monospace;
-  /* Popup over the live RPG scene: translucent dim only, game stays visible */
-  background: rgba(22, 9, 4, 0.58);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  /* Match GameMenuPopup backdrop: warm translucent --dom-overlay + 4px blur */
+  background: var(--dom-overlay, rgba(66, 32, 16, 0.36));
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   animation: ah-backdrop-in 220ms ease-out both;
@@ -35,15 +35,6 @@
   to {
     opacity: 1;
   }
-}
-
-/* Subtle CRT Scanline + Warm Vignette across modal stage */
-.ah-crt-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 48%, rgba(0, 0, 0, 0) 55%, rgba(16, 6, 2, 0.28) 100%);
 }
 
 /* Fullscreen pixel smear ribbon canvas */
@@ -131,10 +122,12 @@
   gap: 16px;
   width: 100%;
   max-width: 1060px;
+  pointer-events: none;
 }
 
 @media (min-width: 768px) {
   .ah-stage {
+    --ah-slot-w: min(610px, calc(100vw - 450px));
     flex-direction: row;
     align-items: center;
     justify-content: center;
@@ -144,19 +137,33 @@
 
 /* ============================================================================
    GAME DOM HANDHELD CONSOLE (117 x 136 Exact Pixel Ratio)
+   Centers on Chapter Title Cards & bounces aside with overshoot for dialogue
    ============================================================================ */
 .ah-console-outer {
   position: relative;
+  z-index: 5;
   width: min(318px, 84vw);
   aspect-ratio: 117 / 136;
   flex-shrink: 0;
   perspective: 920px;
+  pointer-events: auto;
   touch-action: manipulation;
+  transform: translate3d(0, 0, 0);
+  transition: transform 580ms cubic-bezier(0.28, 1.65, 0.54, 1);
+  will-change: transform;
+}
+
+.ah-stage.is-title-stage .ah-console-outer {
+  transform: translate3d(0, -102px, 0);
 }
 
 @media (min-width: 768px) {
   .ah-console-outer {
     width: 374px;
+  }
+
+  .ah-stage.is-title-stage .ah-console-outer {
+    transform: translate3d(calc((var(--ah-slot-w) + 28px) / 2), 0, 0);
   }
 }
 
@@ -508,17 +515,19 @@
    ============================================================================ */
 .ah-bubble-slot {
   position: relative;
+  z-index: 2;
   width: min(390px, 94vw);
   min-height: 150px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
+  pointer-events: none;
 }
 
 @media (min-width: 768px) {
   .ah-bubble-slot {
-    width: 610px;
+    width: var(--ah-slot-w, 610px);
     min-height: 410px;
     align-items: flex-start;
     justify-content: center;
@@ -549,7 +558,7 @@
 
 @media (min-width: 768px) {
   .ah-bubble-frame {
-    max-width: 600px;
+    max-width: var(--ah-slot-w, 600px);
   }
 }
 
@@ -578,6 +587,7 @@
   width: max-content;
   min-width: 120px;
   max-width: 100%;
+  pointer-events: auto;
   filter:
     drop-shadow(0 6px 0 rgba(36, 14, 5, 0.78))
     drop-shadow(0 14px 22px rgba(18, 6, 2, 0.45));
@@ -592,6 +602,10 @@
 
 .ah-bubble-wrap.is-entering {
   animation: ah-bubble-in-mobile 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.ah-bubble-wrap.is-entering.from-title {
+  animation-delay: 140ms;
 }
 
 @keyframes ah-bubble-in-mobile {
@@ -856,6 +870,7 @@
   .ah-title-prompt {
     animation: none !important;
   }
+  .ah-console-outer,
   .ah-console-tilt,
   .ah-bubble-wrap {
     transition: none !important;

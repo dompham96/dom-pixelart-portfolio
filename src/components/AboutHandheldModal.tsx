@@ -706,6 +706,7 @@ export function AboutHandheldModal({
   const rumbleElRef = useRef<HTMLDivElement | null>(null);
   const [pressedBtn, setPressedBtn] = useState<'red' | 'teal' | null>(null);
   const [bubbleEnterKey, setBubbleEnterKey] = useState(0);
+  const [cameFromTitle, setCameFromTitle] = useState(false);
   const [cursorTip, setCursorTip] = useState<{
     visible: boolean;
     kind: 'next' | 'prev';
@@ -1188,11 +1189,15 @@ export function AboutHandheldModal({
     foilTriggerGlintRef.current();
   }, []);
 
-  // Fire Pixel Smear synchronously AFTER React commits the new bubble's settled position
+  // Fire Pixel Smear synchronized to the new bubble (wait 160ms when bouncing from centered title card)
   useLayoutEffect(() => {
     if (bubbleEnterKey === 0 || step.isTitleCard) return;
+    if (cameFromTitle) {
+      const id = window.setTimeout(() => firePixelSmear(), 160);
+      return () => window.clearTimeout(id);
+    }
     firePixelSmear();
-  }, [bubbleEnterKey, step.isTitleCard, firePixelSmear]);
+  }, [bubbleEnterKey, step.isTitleCard, cameFromTitle, firePixelSmear]);
 
   const navigateStep = useCallback(
     (delta: 1 | -1, btn: 'red' | 'teal') => {
@@ -1216,6 +1221,7 @@ export function AboutHandheldModal({
 
       playButtonSfx(isNext, isNewChapter);
       triggerRumble(btn);
+      setCameFromTitle(Boolean(step.isTitleCard));
       setStepIdx(nextIdx);
       playLcdDither(nextStep.ditherColor);
 
@@ -1313,9 +1319,6 @@ export function AboutHandheldModal({
       aria-label={locale === 'vi' ? 'Về Dom — Máy chơi game tương tác' : 'About Dom — Interactive Handheld'}
       onClick={onClose}
     >
-      {/* Subtle CRT Overlay */}
-      <div className="ah-crt-overlay" aria-hidden="true" />
-
       {/* Pixel Smear Ribbon Canvas */}
       <canvas ref={smearCanvasRef} className="ah-smear-canvas" aria-hidden="true" />
 
@@ -1370,7 +1373,10 @@ export function AboutHandheldModal({
       </div>
 
       {/* Main Stage (click stopped so backdrop click closes modal cleanly) */}
-      <div className="ah-stage" onClick={(e) => e.stopPropagation()}>
+      <div
+        className={`ah-stage ${step.isTitleCard ? 'is-title-stage' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* GAME DOM HANDHELD CONSOLE */}
         <div ref={consoleOuterRef} className="ah-console-outer">
           <div ref={rumbleElRef} className="ah-console-shake">
@@ -1523,7 +1529,11 @@ export function AboutHandheldModal({
                 ref={bubbleWrapRef}
                 key={`bub-${bubbleEnterKey}`}
                 className={`ah-bubble-wrap ${
-                  step.isTitleCard ? 'is-hidden-title' : 'is-entering'
+                  step.isTitleCard
+                    ? 'is-hidden-title'
+                    : cameFromTitle
+                      ? 'is-entering from-title'
+                      : 'is-entering'
                 }`}
               >
                 <div className="ah-tail-desktop" aria-hidden="true" />
