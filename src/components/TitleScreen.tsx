@@ -22,6 +22,14 @@ interface RippleWave {
   duration: number;
 }
 
+interface TileShockwave {
+  x: number;
+  y: number;
+  start: number;
+  maxR: number;
+  duration: number;
+}
+
 interface SmearSpark {
   t: number;
   off: number;
@@ -68,7 +76,7 @@ const DIALOG_LINES: ReadonlyArray<{ vi: string; en: string }> = [
  * - Full-bleed crisp 1x animated artwork (`welcome-bg.webp`, 129x99, 4 frames)
  * - 1:1 native pixel-locked colored ASCII mouse/touch trail (Classic charset, 180px desktop / 135px mobile, 100% dark plate)
  * - Bilingual borderless stepped-pixel comic intro bubbles (2s delay -> slow RPG typing -> 1s pause -> pixel smear -> START shockwave -> 30s idle replay)
- * - Single golden shockwave ring + 1:1 ASCII shockwave
+ * - Fine pixel-tile sparkling shockwave + 1:1 ASCII shockwave
  * - 60% CRT glass overlay unifying artwork, ASCII, smear, comic bubbles & START
  * - Top-right Pixel Speaker Mute/Unmute + VN / EN toggle synced with global App state
  */
@@ -85,7 +93,7 @@ export function TitleScreen({
   const asciiCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const smearCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const dialogLayerRef = useRef<HTMLDivElement | null>(null);
-  const shockwaveLayerRef = useRef<HTMLDivElement | null>(null);
+  const shockwaveCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const startBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const sequenceTokenRef = useRef(0);
@@ -93,6 +101,7 @@ export function TitleScreen({
   const replayIntervalRef = useRef<number | null>(null);
   const activeSmearsRef = useRef<ActiveSmear[]>([]);
   const ripplesRef = useRef<RippleWave[]>([]);
+  const tileShocksRef = useRef<TileShockwave[]>([]);
   const userClickedStartRef = useRef(false);
   const isStartingRef = useRef(false);
   const localeRef = useRef<Locale>(locale);
@@ -164,8 +173,7 @@ export function TitleScreen({
   const triggerStartShockwave = useCallback(
     (playBoom = true) => {
       const startBtn = startBtnRef.current;
-      const shockwaveLayer = shockwaveLayerRef.current;
-      if (!startBtn || !shockwaveLayer) return;
+      if (!startBtn) return;
 
       const rect = startBtn.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
@@ -176,13 +184,18 @@ export function TitleScreen({
       void startBtn.offsetWidth;
       startBtn.classList.add('animate-start-absorb');
 
-      // 2. Single crisp golden expanding shockwave ring from START center
-      const ring = document.createElement('div');
-      ring.className = 'welcome-shockwave-ring';
-      ring.style.left = `${cx}px`;
-      ring.style.top = `${cy}px`;
-      shockwaveLayer.appendChild(ring);
-      schedule(() => ring.remove(), 1050);
+      // 2. Fine pixel-tile sparkling shockwave bursting from START center
+      const isMobile = window.innerWidth < 640;
+      tileShocksRef.current.push({
+        x: cx,
+        y: cy,
+        start: performance.now(),
+        maxR: isMobile ? 250 : 390,
+        duration: 960,
+      });
+      if (tileShocksRef.current.length > 4) {
+        tileShocksRef.current.shift();
+      }
 
       // 3. Radiate a crisp 1:1 pixel-locked ASCII shockwave right from START
       spawnRipple(cx, cy, true);
@@ -191,19 +204,21 @@ export function TitleScreen({
         soundEngine.playShockwaveBoom();
       }
     },
-    [schedule, spawnRipple]
+    [spawnRipple]
   );
 
-  // Main 1:1 Pixel-Locked ASCII Trail + Pixel-Art Smear Canvas RAF Loop
+  // Main 1:1 Pixel-Locked ASCII Trail + Pixel-Art Smear + Fine Tile Shockwave RAF Loop
   useEffect(() => {
     const srcImg = srcImgRef.current;
     const asciiCanvas = asciiCanvasRef.current;
     const smearCanvas = smearCanvasRef.current;
-    if (!srcImg || !asciiCanvas || !smearCanvas) return;
+    const shockCanvas = shockwaveCanvasRef.current;
+    if (!srcImg || !asciiCanvas || !smearCanvas || !shockCanvas) return;
 
     const ctx = asciiCanvas.getContext('2d');
     const smearCtx = smearCanvas.getContext('2d');
-    if (!ctx || !smearCtx) return;
+    const shockCtx = shockCanvas.getContext('2d');
+    if (!ctx || !smearCtx || !shockCtx) return;
 
     const sampleCanvas = document.createElement('canvas');
     const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
@@ -214,6 +229,7 @@ export function TitleScreen({
     let heat = new Float32Array(natW * natH);
     let lastSampleTime = 0;
     let cachedPixels: Uint8ClampedArray | null = null;
+    let shockDirty = false;
     let rafId = 0;
 
     const pointer = { x: -9999, y: -9999, active: false, lastMove: 0 };
@@ -231,6 +247,12 @@ export function TitleScreen({
       smearCanvas.width = Math.max(1, Math.ceil(vw / px));
       smearCanvas.height = Math.max(1, Math.ceil(vh / px));
       smearCanvas.dataset.px = String(px);
+
+      // Finer pixel grid (3px mobile / 4px desktop) for delicate sparkling tile shockwaves
+      const tilePx = isMobile ? 3 : 4;
+      shockCanvas.width = Math.max(1, Math.ceil(vw / tilePx));
+      shockCanvas.height = Math.max(1, Math.ceil(vh / tilePx));
+      shockCanvas.dataset.px = String(tilePx);
     };
 
     const sampleNativePixels = (now: number) => {
@@ -349,8 +371,76 @@ export function TitleScreen({
       activeSmearsRef.current = alive;
     };
 
+    const renderTileShocks = (now: number) => {
+      const shocks = tileShocksRef.current;
+      const sw = shockCanvas.width;
+      const sh = shockCanvas.height;
+      if (shocks.length === 0) {
+        if (shockDirty) {
+          shockCtx.clearRect(0, 0, sw, sh);
+          shockDirty = false;
+        }
+        return;
+      }
+
+      shockCtx.clearRect(0, 0, sw, sh);
+      shockDirty = true;
+
+      const tilePx = Number(shockCanvas.dataset.px) || 4;
+      const alive: TileShockwave[] = [];
+
+      for (let i = 0; i < shocks.length; i++) {
+        const s = shocks[i];
+        const rawP = (now - s.start) / s.duration;
+        if (rawP >= 1) continue;
+        alive.push(s);
+
+        // Quantize progress to crisp 18-step pixel cadence
+        const p = Math.floor(rawP * 18) / 18;
+        const ease = 1 - Math.pow(1 - p, 2.45);
+        const fade = Math.max(0, 1 - rawP);
+        const gcx = s.x / tilePx;
+        const gcy = s.y / tilePx;
+        const r = (18 + ease * s.maxR) / tilePx;
+        const band = tilePx <= 3 ? 9 : 11;
+        const step = 2;
+        const shimmerTick = Math.floor(rawP * 12) * 17;
+
+        const minX = Math.max(0, Math.floor((gcx - r - band) / step) * step);
+        const maxX = Math.min(sw - 1, Math.ceil(gcx + r + band));
+        const minY = Math.max(0, Math.floor((gcy - r - band) / step) * step);
+        const maxY = Math.min(sh - 1, Math.ceil(gcy + r + band));
+
+        for (let gy = minY; gy <= maxY; gy += step) {
+          const dy = gy - gcy;
+          for (let gx = minX; gx <= maxX; gx += step) {
+            const dx = gx - gcx;
+            const d = Math.hypot(dx, dy);
+            const diff = Math.abs(d - r);
+            if (diff > band * 0.65) continue;
+
+            const falloff = 1 - diff / (band * 0.65);
+            const hash = (((gx * 73 + gy * 139 + shimmerTick) % 16) + 16) % 16 / 16;
+            if (fade * (0.45 + falloff * 0.85) > hash) {
+              shockCtx.fillStyle =
+                diff < 1.8
+                  ? '#FFF8E2'
+                  : hash > 0.42
+                    ? '#FBB871'
+                    : '#E26A3E';
+              // Delicate fine 1x1 pixel tile (3px mobile / 4px desktop)
+              shockCtx.fillRect(gx, gy, 1, 1);
+            }
+          }
+        }
+      }
+
+      tileShocksRef.current = alive;
+    };
+
     const renderFrame = (now: number) => {
       renderSmears(now);
+      renderTileShocks(now);
 
       const vw = window.innerWidth;
       const vh = window.innerHeight;
@@ -834,11 +924,11 @@ export function TitleScreen({
         className="pointer-events-none fixed inset-x-0 bottom-0 z-[12] h-40 bg-gradient-to-t from-[#291209]/72 via-[#291209]/22 to-transparent"
       />
 
-      {/* Single Crisp Golden Shockwave Ring Host */}
-      <div
-        ref={shockwaveLayerRef}
+      {/* Fine Pixel-Tile Sparkling Shockwave Canvas */}
+      <canvas
+        ref={shockwaveCanvasRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[14]"
+        className="pixelated pointer-events-none fixed inset-0 z-[14] h-full w-full"
       />
 
       {/* Crisp Pixel-Art Smear Trail Canvas (Bubble -> Bubble -> START) */}
@@ -900,7 +990,7 @@ export function TitleScreen({
         </button>
       </div>
 
-      {/* Larger START Button positioned lower below the cat + gentle inviting golden glow aura */}
+      {/* Larger START Button positioned lower below the cat + gentle inviting golden glow aura & pixel sparkles */}
       <div className="relative z-[20] mb-[6.5dvh] flex flex-col items-center p-3 sm:mb-[2.5dvh]">
         <button
           ref={startBtnRef}
@@ -915,13 +1005,76 @@ export function TitleScreen({
             className="animate-start-aura pointer-events-none absolute -inset-5 rounded-full blur-xl"
             style={{
               background:
-                'radial-gradient(ellipse at center, rgba(255, 212, 112, 0.62) 0%, rgba(251, 184, 113, 0.28) 48%, transparent 74%)',
+                'radial-gradient(ellipse at center, rgba(255, 212, 112, 0.56) 0%, rgba(251, 184, 113, 0.24) 48%, transparent 74%)',
             }}
           />
-          <span
-            aria-hidden="true"
-            className="animate-start-ripple pointer-events-none absolute inset-1 rounded-2xl border-2 border-[#FFDF9E]/75"
-          />
+          {/* Pure-Pixel Twinkling Sparkles around START (replaces smooth vector rectangle) */}
+          <span aria-hidden="true" className="pointer-events-none absolute -inset-4 z-20">
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 3 3"
+              shapeRendering="crispEdges"
+              className="start-sparkle left-[4%] top-[8%]"
+              style={{ animationDelay: '0ms' }}
+            >
+              <rect x="1" y="0" width="1" height="3" fill="#FFF8E2" />
+              <rect x="0" y="1" width="3" height="1" fill="#FFF8E2" />
+            </svg>
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 3 3"
+              shapeRendering="crispEdges"
+              className="start-sparkle right-[5%] top-[10%]"
+              style={{ animationDelay: '520ms' }}
+            >
+              <rect x="1" y="0" width="1" height="3" fill="#FBB871" />
+              <rect x="0" y="1" width="3" height="1" fill="#FBB871" />
+            </svg>
+            <svg
+              width="8"
+              height="8"
+              viewBox="0 0 2 2"
+              shapeRendering="crispEdges"
+              className="start-sparkle left-[28%] top-[2%]"
+              style={{ animationDelay: '920ms' }}
+            >
+              <rect x="0" y="0" width="2" height="2" fill="#FFE49E" />
+            </svg>
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 3 3"
+              shapeRendering="crispEdges"
+              className="start-sparkle bottom-[10%] right-[12%]"
+              style={{ animationDelay: '280ms' }}
+            >
+              <rect x="1" y="0" width="1" height="3" fill="#FFF8E2" />
+              <rect x="0" y="1" width="3" height="1" fill="#FFF8E2" />
+            </svg>
+            <svg
+              width="8"
+              height="8"
+              viewBox="0 0 2 2"
+              shapeRendering="crispEdges"
+              className="start-sparkle bottom-[8%] left-[12%]"
+              style={{ animationDelay: '740ms' }}
+            >
+              <rect x="0" y="0" width="2" height="2" fill="#FBB871" />
+            </svg>
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 3 3"
+              shapeRendering="crispEdges"
+              className="start-sparkle right-[1%] top-[52%]"
+              style={{ animationDelay: '1240ms' }}
+            >
+              <rect x="1" y="0" width="1" height="3" fill="#FFE49E" />
+              <rect x="0" y="1" width="3" height="1" fill="#FFE49E" />
+            </svg>
+          </span>
           <span className="dom-btn-face relative z-10 block">
             <img
               src={`${BASE}assets/ui/start-button.webp`}

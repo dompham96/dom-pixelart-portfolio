@@ -896,29 +896,58 @@
   height: 8.82%;
 }
 
-/* Continuous inviting pulse ring around Red button */
-.ah-red-beacon {
+/* Crisp pixel sparkles twinkling around Red button (replaces smooth circle ring) */
+.ah-red-sparkles {
   position: absolute;
-  inset: -6px;
+  inset: -10px;
   pointer-events: none;
-  border: 2px solid rgba(255, 206, 138, 0.92);
-  border-radius: 9999px;
-  animation: ah-beacon 1.15s ease-out infinite;
 }
 
-.ah-hw-btn-red.is-pressed .ah-red-beacon {
+.ah-red-spark {
+  position: absolute;
+  pointer-events: none;
+  image-rendering: pixelated;
+  animation: ah-sparkle-twinkle 1.35s steps(3, end) infinite;
+}
+
+.ah-red-spark-1 {
+  top: 0;
+  right: 0;
+  animation-delay: 0ms;
+}
+
+.ah-red-spark-2 {
+  top: 2px;
+  left: 1px;
+  animation-delay: 460ms;
+}
+
+.ah-red-spark-3 {
+  bottom: 0;
+  right: 3px;
+  animation-delay: 880ms;
+}
+
+.ah-hw-btn-red.is-pressed .ah-red-sparkles {
   opacity: 0;
-  animation: none;
 }
 
-@keyframes ah-beacon {
-  0% {
-    transform: scale(0.84);
-    opacity: 0.92;
-  }
-  100% {
-    transform: scale(1.52);
+@keyframes ah-sparkle-twinkle {
+  0%, 100% {
     opacity: 0;
+    transform: scale(0.5);
+  }
+  22%, 44% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  65% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+  80% {
+    opacity: 0;
+    transform: scale(0.5);
   }
 }
 
@@ -1317,7 +1346,7 @@
   .ah-bubble-wrap.is-entering,
   .ah-lcd-art,
   .ah-title-card,
-  .ah-red-beacon,
+  .ah-red-spark,
   .ah-hw-btn-red.is-blinking img,
   .ah-bubble-tri-next.is-ready svg,
   .ah-title-prompt {

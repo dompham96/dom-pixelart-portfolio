@@ -2009,7 +2009,37 @@ export function AboutHandheldModal({
                         onPointerMove={handleTipMove('next')}
                         onPointerLeave={handleTipLeave}
                       >
-                        <span className="ah-red-beacon" aria-hidden="true" />
+                        <span className="ah-red-sparkles" aria-hidden="true">
+                          <svg
+                            width="9"
+                            height="9"
+                            viewBox="0 0 3 3"
+                            shapeRendering="crispEdges"
+                            className="ah-red-spark ah-red-spark-1"
+                          >
+                            <rect x="1" y="0" width="1" height="3" fill="#FFF8E2" />
+                            <rect x="0" y="1" width="3" height="1" fill="#FFF8E2" />
+                          </svg>
+                          <svg
+                            width="6"
+                            height="6"
+                            viewBox="0 0 2 2"
+                            shapeRendering="crispEdges"
+                            className="ah-red-spark ah-red-spark-2"
+                          >
+                            <rect x="0" y="0" width="2" height="2" fill="#FFE099" />
+                          </svg>
+                          <svg
+                            width="9"
+                            height="9"
+                            viewBox="0 0 3 3"
+                            shapeRendering="crispEdges"
+                            className="ah-red-spark ah-red-spark-3"
+                          >
+                            <rect x="1" y="0" width="1" height="3" fill="#FBB871" />
+                            <rect x="0" y="1" width="3" height="1" fill="#FBB871" />
+                          </svg>
+                        </span>
                         <img src={ABOUT_ASSET('btn-red.png')} alt="" draggable={false} />
                       </button>
 
