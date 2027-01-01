@@ -130,17 +130,99 @@ class SoundEngine {
       if (!this.enabled) return;
       const ctx = this.ctx;
       if (ctx && ctx.state !== 'running') {
-        void ctx.resume().then(() => {
-          this.notifyStateChange();
-          if (this.enabled) this.syncTracks();
-        });
         this.playSilentUnlockPulse(ctx);
+        void ctx
+          .resume()
+          .then(() => {
+            this.notifyStateChange();
+            if (this.enabled) this.syncTracks();
+          })
+          .catch(() => {
+            // Ignore blocked resume outside gesture
+          });
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible' || !this.enabled) return;
+      const ctx = this.ctx;
+      if (ctx && ctx.state !== 'running') {
+        void ctx
+          .resume()
+          .then(() => {
+            this.notifyStateChange();
+            if (this.enabled) this.syncTracks();
+          })
+          .catch(() => {
+            // Will resume on next touch/pointer gesture
+          });
       }
     };
 
     window.addEventListener('pointerdown', onUserGesture, { passive: true });
+    window.addEventListener('touchstart', onUserGesture, { passive: true });
     window.addEventListener('touchend', onUserGesture, { passive: true });
     window.addEventListener('keydown', onUserGesture, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange);
+  }
+
+  /**
+   * Synchronously nudges/resumes the shared AudioContext inside a user gesture
+   * (or immediately on modal mount triggered by a tap) without changing user mute state.
+   */
+  public unlockIfEnabled(): void {
+    if (!this.enabled) return;
+    this.bindGlobalReunlock();
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    if (ctx.state !== 'running') {
+      this.playSilentUnlockPulse(ctx);
+      void ctx
+        .resume()
+        .then(() => {
+          this.notifyStateChange();
+          if (this.enabled) this.syncTracks();
+        })
+        .catch(() => {
+          // Ignore if called outside gesture
+        });
+    }
+  }
+
+  /**
+   * Runs a Web Audio synthesis callback immediately if the shared AudioContext
+   * is running, or resumes it (with iOS silent-switch unlock) and fires once running
+   * so mobile taps never silently drop SFX.
+   */
+  private runWhenRunning(
+    fn: (ctx: AudioContext, out: AudioNode) => void,
+    allowAsyncResume = true
+  ): void {
+    if (!this.enabled) return;
+    this.bindGlobalReunlock();
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const out = this.sfxGain || this.getOutputNode(ctx);
+
+    if (ctx.state === 'running') {
+      fn(ctx, out);
+      return;
+    }
+
+    if (!allowAsyncResume) return;
+
+    this.playSilentUnlockPulse(ctx);
+    void ctx
+      .resume()
+      .then(() => {
+        this.notifyStateChange();
+        if (this.enabled && ctx.state === 'running') {
+          fn(ctx, out);
+        }
+      })
+      .catch(() => {
+        // Ignore if autoplay-blocked outside gesture
+      });
   }
 
   private ensureContext(): AudioContext | null {
@@ -981,6 +1063,113 @@ class SoundEngine {
     window.setTimeout(() => {
       this.playFilteredNoise(0.06, 1250 + Math.random() * 180, 0.09);
     }, 55);
+  }
+
+  /**
+   * Crisp paper sticker peel rip + cheerful two-note retro chime (mobile-resilient).
+   */
+  public playStickerPeel(): void {
+    if (!this.enabled) return;
+    if (this.tryPlayCustomSfx('sticker_peel', 0.55)) return;
+    this.runWhenRunning((ctx, out) => {
+      const now = ctx.currentTime;
+
+      const noiseSrc = ctx.createBufferSource();
+      if (this.sharedNoiseBuffer) {
+        noiseSrc.buffer = this.sharedNoiseBuffer;
+      } else {
+        const len = Math.max(1, Math.floor(ctx.sampleRate * 0.2));
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        noiseSrc.buffer = buf;
+      }
+
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.Q.value = 1.6;
+      filt.frequency.setValueAtTime(1600, now);
+      filt.frequency.exponentialRampToValueAtTime(3400, now + 0.18);
+
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.001, now);
+      ng.gain.linearRampToValueAtTime(0.24, now + 0.045);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+      noiseSrc.connect(filt);
+      filt.connect(ng);
+      ng.connect(out);
+      noiseSrc.start(now);
+      noiseSrc.stop(now + 0.21);
+
+      [587.33, 880].forEach((freq, i) => {
+        const t = now + 0.08 + i * 0.06;
+        const osc = ctx.createOscillator();
+        const og = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        og.gain.setValueAtTime(0.001, t);
+        og.gain.linearRampToValueAtTime(0.13, t + 0.01);
+        og.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        osc.connect(og);
+        og.connect(out);
+        osc.start(t);
+        osc.stop(t + 0.17);
+      });
+    });
+  }
+
+  /**
+   * Snappy retro cartridge flip whoosh (upward to Back Face, softer downward back to Front).
+   */
+  public playCartridgeFlip(toBack = true): void {
+    if (!this.enabled) return;
+    if (this.tryPlayCustomSfx('cartridge_flip', 0.5)) return;
+    this.runWhenRunning((ctx, out) => {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      if (toBack) {
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(640, now + 0.11);
+      } else {
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.1);
+      }
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(toBack ? 0.13 : 0.095, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      osc.connect(g);
+      g.connect(out);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    });
+  }
+
+  /**
+   * Crisp retro downward popup close blip.
+   */
+  public playPopupClose(): void {
+    if (!this.enabled) return;
+    if (this.tryPlayCustomSfx('popup_close', 0.45)) return;
+    this.runWhenRunning((ctx, out) => {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(480, now);
+      osc.frequency.exponentialRampToValueAtTime(160, now + 0.14);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.12, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(g);
+      g.connect(out);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    });
   }
 }
 

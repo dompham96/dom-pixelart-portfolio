@@ -10,6 +10,7 @@ import {
 import { Volume2, VolumeX, X } from 'lucide-react';
 import type { Locale } from '../types/content';
 import { siteProfile } from '../data';
+import { soundEngine } from '../audio/SoundEngine';
 import '../styles/contact-cartridge.css';
 
 const BASE = import.meta.env.BASE_URL || '/';
@@ -270,9 +271,9 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
   const [isHoldingBack, setIsHoldingBack] = useState(false);
   const [isOpening, setIsOpening] = useState(true);
   const [isClosing, setIsClosing] = useState(false);
-  const [sfxEnabled, setSfxEnabled] = useState(true);
+  const [soundOn, setSoundOn] = useState<boolean>(() => soundEngine.isEnabled());
 
-  // Auto-playing 6-beat Living Dialogue state (-1 = resting/centered)
+  // Auto-playing 6-beat Living Dialogue state (-1 = initial opening pocket-toss before Beat 1)
   const [dialogIdx, setDialogIdx] = useState(-1);
   const [reactionText, setReactionText] = useState<string | null>(null);
   const [bubbleEnterKey, setBubbleEnterKey] = useState(0);
@@ -303,7 +304,6 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
 
   const isClosingRef = useRef(false);
   const isHoldingBackRef = useRef(false);
-  const sfxEnabledRef = useRef(true);
   const colorIdxRef = useRef(1);
   const artIdxRef = useRef(1);
   const dialogIdxRef = useRef(-1);
@@ -327,7 +327,6 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
 
   const smearsRef = useRef<SmearParticle[]>([]);
   const sparksRef = useRef<PaperSpark[]>([]);
-  const audioCtxRef = useRef<AudioContext | null>(null);
 
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
@@ -341,6 +340,15 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
   artIdxRef.current = artIdx;
   dialogIdxRef.current = dialogIdx;
   reactionTextRef.current = reactionText;
+
+  // Keep top-right speaker indicator synced with global soundEngine & unlock on open
+  useEffect(() => {
+    setSoundOn(soundEngine.isEnabled());
+    soundEngine.unlockIfEnabled();
+    return soundEngine.subscribeState(() => {
+      setSoundOn(soundEngine.isEnabled());
+    });
+  }, []);
 
   const isDialogVisible = reactionText !== null || dialogIdx >= 0;
 
@@ -358,120 +366,27 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
     [richTokens]
   );
 
-  // Retro Web Audio Synthesizer (crisp paper peel, flip whoosh, typing blip, close blip)
+  // Route all Contact SFX through the shared iOS/mobile-resilient soundEngine singleton
   const ensureAudio = useCallback(() => {
-    if (!sfxEnabledRef.current) return null;
-    if (!audioCtxRef.current) {
-      const AC =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (AC) audioCtxRef.current = new AC();
-    }
-    const ctx = audioCtxRef.current;
-    if (ctx && ctx.state !== 'running') {
-      void ctx.resume().catch(() => {});
-    }
-    return ctx;
+    soundEngine.unlockIfEnabled();
   }, []);
 
   const playTypeBlip = useCallback((ch: string) => {
-    const ctx = audioCtxRef.current;
-    if (!sfxEnabledRef.current || !ctx || ctx.state !== 'running') return;
-    if (ch === ' ' || ch === '.' || ch === ',' || ch === '\n' || ch === '…') return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'triangle';
-    const pitch = 430 + ((ch.charCodeAt(0) * 17) % 140);
-    osc.frequency.setValueAtTime(pitch, now);
-    osc.frequency.exponentialRampToValueAtTime(pitch * 0.85, now + 0.028);
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.026, now + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
-    osc.connect(g);
-    g.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.034);
+    if (ch === ' ' || ch === '.' || ch === ',' || ch === '\n' || ch === '…' || ch === '!') return;
+    soundEngine.playTypeBlip(ch);
   }, []);
 
   const playPeelSfx = useCallback(() => {
-    const ctx = ensureAudio();
-    if (!ctx || ctx.state !== 'running') return;
-    const now = ctx.currentTime;
+    soundEngine.playStickerPeel();
+  }, []);
 
-    const len = Math.floor(ctx.sampleRate * 0.19);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      const env = Math.sin((i / len) * Math.PI);
-      data[i] = (Math.random() * 2 - 1) * env * 0.55;
-    }
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const filt = ctx.createBiquadFilter();
-    filt.type = 'bandpass';
-    filt.frequency.setValueAtTime(1600, now);
-    filt.frequency.exponentialRampToValueAtTime(3400, now + 0.18);
-    filt.Q.value = 1.6;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.15, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-    src.connect(filt);
-    filt.connect(g);
-    g.connect(ctx.destination);
-    src.start(now);
-
-    [587.33, 880].forEach((freq, i) => {
-      const t = now + 0.08 + i * 0.06;
-      const o = ctx.createOscillator();
-      const og = ctx.createGain();
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(freq, t);
-      og.gain.setValueAtTime(0.001, t);
-      og.gain.linearRampToValueAtTime(0.08, t + 0.01);
-      og.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-      o.connect(og);
-      og.connect(ctx.destination);
-      o.start(t);
-      o.stop(t + 0.16);
-    });
-  }, [ensureAudio]);
-
-  const playFlipSfx = useCallback(() => {
-    const ctx = ensureAudio();
-    if (!ctx || ctx.state !== 'running') return;
-    const now = ctx.currentTime;
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(320, now);
-    o.frequency.exponentialRampToValueAtTime(640, now + 0.11);
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.085, now + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-    o.connect(g);
-    g.connect(ctx.destination);
-    o.start(now);
-    o.stop(now + 0.14);
-  }, [ensureAudio]);
+  const playFlipSfx = useCallback((toBack = true) => {
+    soundEngine.playCartridgeFlip(toBack);
+  }, []);
 
   const playCloseBlip = useCallback(() => {
-    const ctx = ensureAudio();
-    if (!ctx || ctx.state !== 'running') return;
-    const now = ctx.currentTime;
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(480, now);
-    o.frequency.exponentialRampToValueAtTime(160, now + 0.14);
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.085, now + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-    o.connect(g);
-    g.connect(ctx.destination);
-    o.start(now);
-    o.stop(now + 0.16);
-  }, [ensureAudio]);
+    soundEngine.playPopupClose();
+  }, []);
 
   const clearDialogTimers = useCallback(() => {
     if (typingTimerRef.current !== null) {
@@ -573,15 +488,12 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
     smearsRef.current = [{ start: performance.now(), duration: 270, x0, y0, x1, y1 }];
   }, []);
 
-  const enterRestPeriod = useCallback(() => {
+  // Keep the final dialogue bubble OPEN during the 15s pause so the cartridge NEVER shifts under the user's finger/cursor
+  const scheduleReplayFromLastBeat = useCallback(() => {
     clearDialogTimers();
-    setDialogIdx(-1);
-    setReactionText(null);
-    setIsTyping(false);
-    setTypedLen(0);
     restTimerRef.current = window.setTimeout(() => {
       if (isClosingRef.current) return;
-      setCameFromCenter(true);
+      setCameFromCenter(false);
       setReactionText(null);
       setDialogIdx(0);
       setBubbleEnterKey((k) => k + 1);
@@ -618,7 +530,7 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
 
     openTimerRef.current = window.setTimeout(() => {
       setIsOpening(false);
-      if (!isClosingRef.current) {
+      if (!isClosingRef.current && reactionTextRef.current === null && dialogIdxRef.current < 0) {
         setCameFromCenter(true);
         setDialogIdx(0);
         setBubbleEnterKey(1);
@@ -630,7 +542,7 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
     };
   }, []);
 
-  // Typewriter + Auto-Advance + 15s Auto-Replay lifecycle
+  // Typewriter + Auto-Advance + Keep Final Bubble Open for 15s -> Auto-Replay lifecycle
   useEffect(() => {
     if (!isDialogVisible || fullPlainText.length === 0) return;
     clearDialogTimers();
@@ -640,23 +552,28 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const scheduleAutoNext = () => {
-      const holdMs =
-        reactionText !== null
-          ? 3000
-          : DIALOG_BEATS[Math.max(0, dialogIdx)]?.holdMs ?? 2100;
-      autoAdvanceTimerRef.current = window.setTimeout(() => {
-        if (isClosingRef.current) return;
-        if (reactionTextRef.current !== null) {
+      if (reactionText !== null) {
+        autoAdvanceTimerRef.current = window.setTimeout(() => {
+          if (isClosingRef.current) return;
           if (dialogIdxRef.current >= 0 && dialogIdxRef.current < DIALOG_BEATS.length - 1) {
             showDialogueBeat(dialogIdxRef.current + 1);
           } else {
-            enterRestPeriod();
+            showDialogueBeat(DIALOG_BEATS.length - 1);
           }
-        } else if (dialogIdxRef.current < DIALOG_BEATS.length - 1) {
-          showDialogueBeat(dialogIdxRef.current + 1);
-        } else {
-          enterRestPeriod();
-        }
+        }, 3000);
+        return;
+      }
+
+      if (dialogIdx >= DIALOG_BEATS.length - 1) {
+        // Stay calmly on the final beat for 15s without closing or moving the cartridge
+        scheduleReplayFromLastBeat();
+        return;
+      }
+
+      const holdMs = DIALOG_BEATS[Math.max(0, dialogIdx)]?.holdMs ?? 2100;
+      autoAdvanceTimerRef.current = window.setTimeout(() => {
+        if (isClosingRef.current) return;
+        showDialogueBeat(dialogIdxRef.current + 1);
       }, holdMs);
     };
 
@@ -698,7 +615,7 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
     clearDialogTimers,
     playTypeBlip,
     showDialogueBeat,
-    enterRestPeriod,
+    scheduleReplayFromLastBeat,
   ]);
 
   // Fire Pixel Smear synchronized to committed Ghost-Frame rect
@@ -711,16 +628,13 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
     firePixelSmear();
   }, [bubbleEnterKey, isDialogVisible, cameFromCenter, firePixelSmear]);
 
-  // Cleanup all timers & Web Audio on unmount
+  // Cleanup all timers on unmount (shared soundEngine remains alive for the rest of the app)
   useEffect(() => {
     return () => {
       clearDialogTimers();
       if (openTimerRef.current !== null) window.clearTimeout(openTimerRef.current);
       if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
       if (colorSwapTimerRef.current !== null) window.clearTimeout(colorSwapTimerRef.current);
-      if (audioCtxRef.current) {
-        void audioCtxRef.current.close().catch(() => {});
-      }
     };
   }, [clearDialogTimers]);
 
@@ -755,11 +669,12 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
 
   const startHoldBack = useCallback(() => {
     if (isClosingRef.current || isHoldingBackRef.current) return;
+    ensureAudio();
     setCursorTip((prev) => (prev.visible ? { ...prev, visible: false } : prev));
     // Immediately randomize back artwork (invisible at 0° before flip begins)
     setArtIdx((cur) => pickDifferent(cur, 7));
     setIsHoldingBack(true);
-    playFlipSfx();
+    playFlipSfx(true);
 
     // Swap cartridge color cleanly right at 90° edge-on (~150ms into 440ms flip)
     if (colorSwapTimerRef.current !== null) window.clearTimeout(colorSwapTimerRef.current);
@@ -770,20 +685,19 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
       resetPeeledStickers();
       glintWaveRef.current = 1.0;
     }, 150);
-  }, [playFlipSfx, resetPeeledStickers]);
+  }, [ensureAudio, playFlipSfx, resetPeeledStickers]);
 
   const endHoldBack = useCallback(() => {
     if (colorSwapTimerRef.current !== null) {
       window.clearTimeout(colorSwapTimerRef.current);
       colorSwapTimerRef.current = null;
     }
-    setIsHoldingBack((prev) => {
-      if (prev) {
-        glintWaveRef.current = 1.0;
-      }
-      return false;
-    });
-  }, []);
+    if (isHoldingBackRef.current) {
+      glintWaveRef.current = 1.0;
+      playFlipSfx(false);
+    }
+    setIsHoldingBack(false);
+  }, [playFlipSfx]);
 
   useEffect(() => {
     if (!isHoldingBack) return;
@@ -837,6 +751,7 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
   const handleStickerClick = useCallback(
     (key: StickerKey) => {
       if (isClosingRef.current || isHoldingBackRef.current) return;
+      ensureAudio();
       const spec = STICKERS[key];
       const st = stickerStateRef.current[key];
       const loc = localeRef.current;
@@ -846,7 +761,7 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
       }
 
       if (st.peeled || st.peeling) {
-        playFlipSfx();
+        playFlipSfx(true);
         showDialogueBeat(dialogIdxRef.current, spec.reactText[loc]);
         if (spec.url) {
           window.open(spec.url, '_blank', 'noopener,noreferrer');
@@ -867,7 +782,7 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
         }, 420);
       }
     },
-    [playFlipSfx, playPeelSfx, showDialogueBeat, spawnPaperSparks]
+    [ensureAudio, playFlipSfx, playPeelSfx, showDialogueBeat, spawnPaperSparks]
   );
 
   // Manual bubble triangle controls (◀ ▶)
@@ -877,16 +792,23 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
       clearDialogTimers();
       setTypedLen(fullPlainText.length);
       setIsTyping(false);
-      const holdMs =
-        reactionTextRef.current !== null
-          ? 2600
-          : DIALOG_BEATS[Math.max(0, dialogIdxRef.current)]?.holdMs ?? 2000;
+      if (reactionTextRef.current !== null) {
+        autoAdvanceTimerRef.current = window.setTimeout(() => {
+          if (dialogIdxRef.current >= 0 && dialogIdxRef.current < DIALOG_BEATS.length - 1) {
+            showDialogueBeat(dialogIdxRef.current + 1);
+          } else {
+            showDialogueBeat(DIALOG_BEATS.length - 1);
+          }
+        }, 2600);
+        return;
+      }
+      if (dialogIdxRef.current >= DIALOG_BEATS.length - 1) {
+        scheduleReplayFromLastBeat();
+        return;
+      }
+      const holdMs = DIALOG_BEATS[Math.max(0, dialogIdxRef.current)]?.holdMs ?? 2000;
       autoAdvanceTimerRef.current = window.setTimeout(() => {
-        if (reactionTextRef.current !== null || dialogIdxRef.current >= DIALOG_BEATS.length - 1) {
-          enterRestPeriod();
-        } else {
-          showDialogueBeat(dialogIdxRef.current + 1);
-        }
+        showDialogueBeat(dialogIdxRef.current + 1);
       }, holdMs);
       return;
     }
@@ -895,7 +817,14 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
     } else {
       showDialogueBeat(dialogIdxRef.current + 1);
     }
-  }, [ensureAudio, isTyping, clearDialogTimers, fullPlainText.length, enterRestPeriod, showDialogueBeat]);
+  }, [
+    ensureAudio,
+    isTyping,
+    clearDialogTimers,
+    fullPlainText.length,
+    scheduleReplayFromLastBeat,
+    showDialogueBeat,
+  ]);
 
   const handleBubblePrev = useCallback(() => {
     ensureAudio();
@@ -1307,21 +1236,27 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
         </span>
       </div>
 
-      {/* Top-Right Minimal Controls (SFX + Close) */}
+      {/* Top-Right Minimal Controls (Audio + Close) */}
       <div className="ct-top-controls" onClick={(e) => e.stopPropagation()}>
         <button
           type="button"
           className="ct-px-btn"
-          aria-label={sfxEnabled ? 'Mute SFX' : 'Unmute SFX'}
+          aria-label={
+            soundOn
+              ? locale === 'vi'
+                ? 'Tắt âm thanh'
+                : 'Mute sound'
+              : locale === 'vi'
+                ? 'Bật âm thanh'
+                : 'Unmute sound'
+          }
           onClick={() => {
-            const next = !sfxEnabled;
-            setSfxEnabled(next);
-            sfxEnabledRef.current = next;
-            if (next) playFlipSfx();
+            const next = soundEngine.toggle();
+            setSoundOn(next);
           }}
         >
           <span className="ct-px-btn-face ct-px-btn-cream">
-            {sfxEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </span>
         </button>
 
@@ -1347,6 +1282,7 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
           ref={cartOuterRef}
           className="ct-cart-outer"
           onPointerDown={(e) => {
+            ensureAudio();
             const target = e.target as HTMLElement | null;
             if (target?.closest?.('.ct-flip-hold-btn')) return;
             const hit = hitTestSticker(e.clientX, e.clientY);
