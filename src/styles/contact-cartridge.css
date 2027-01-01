@@ -1,0 +1,758 @@
+/* ============================================================================
+   Contact — Interactive GAME DOM Cartridge Modal Styles (Scoped ct-*)
+   Explicit px metrics so root html { font-size: 18px } never scales layouts.
+   Matches AboutHandheldModal & dom-dialogue-bubble design language 100%.
+   ============================================================================ */
+
+.ct-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 58px 16px 20px;
+  font-family: 'SVN-Coders-Crux', monospace;
+  background: var(--dom-overlay, rgba(66, 32, 16, 0.36));
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: ct-backdrop-in 220ms ease-out both;
+}
+
+.ct-backdrop.is-closing {
+  pointer-events: none;
+  animation: ct-backdrop-out 235ms ease-in forwards;
+}
+
+.ct-backdrop.is-closing .ct-bubble-wrap,
+.ct-backdrop.is-closing .ct-top-controls,
+.ct-backdrop.is-closing .ct-flip-hold-btn {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.ct-backdrop.is-closing .ct-bubble-wrap,
+.ct-backdrop.is-closing .ct-top-controls {
+  transform: scale(0.92);
+}
+
+@media (min-width: 768px) {
+  .ct-backdrop {
+    padding: 36px 24px;
+  }
+}
+
+@keyframes ct-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ct-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* Fullscreen pixel smear ribbon & paper-dust canvas */
+.ct-fx-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+}
+
+/* Top-Right Floating Pixel Controls (SFX + Close) */
+.ct-top-controls {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ct-px-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  filter: drop-shadow(0 3px 0 #261006);
+  transition: transform 80ms ease;
+}
+
+.ct-px-btn:hover {
+  transform: translateY(-1px);
+}
+
+.ct-px-btn:active {
+  transform: translateY(2px);
+}
+
+.ct-px-btn-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  clip-path: polygon(
+    4px 0, calc(100% - 4px) 0,
+    calc(100% - 4px) 2px, calc(100% - 2px) 2px,
+    calc(100% - 2px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 4px) 100%, 4px 100%,
+    4px calc(100% - 2px), 2px calc(100% - 2px),
+    2px calc(100% - 4px), 0 calc(100% - 4px),
+    0 4px, 2px 4px,
+    2px 2px, 4px 2px
+  );
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(56, 20, 6, 0.32);
+}
+
+.ct-px-btn-cream {
+  background: #fff3e6;
+  color: #472415;
+}
+
+.ct-px-btn-terra {
+  background: #bf5c30;
+  color: #fff6ea;
+}
+
+/* Main Responsive Stage: Mobile (Bubble ABOVE Cartridge) · Desktop (Cartridge LEFT, Bubble RIGHT) */
+.ct-stage {
+  --ct-cy: -102px;
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 1040px;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .ct-stage {
+    --ct-slot-w: min(440px, calc(100vw - 460px));
+    --ct-cx: calc((var(--ct-slot-w) + 28px) / 2);
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+  }
+}
+
+/* ============================================================================
+   GAME DOM CONTACT CARTRIDGE (135 x 135 Exact 1:1 Pixel Ratio)
+   Pocket Toss Open/Close · Bouncing Overshoot · Living Toy Float · Hold-to-Flip
+   ============================================================================ */
+.ct-cart-outer {
+  position: relative;
+  z-index: 5;
+  width: min(318px, 84vw);
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+  perspective: 1050px;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transform-origin: center 72%;
+  transform: translate3d(0, 0, 0);
+  transition: transform 580ms cubic-bezier(0.28, 1.65, 0.54, 1);
+  will-change: transform;
+}
+
+.ct-stage.is-centered .ct-cart-outer {
+  transform: translate3d(0, var(--ct-cy), 0);
+}
+
+@media (min-width: 768px) {
+  .ct-cart-outer {
+    width: 374px;
+  }
+
+  .ct-stage.is-centered .ct-cart-outer {
+    transform: translate3d(var(--ct-cx), 0, 0);
+  }
+}
+
+/* Pocket Toss Open & Snappy Exit Close */
+.ct-cart-toss {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: center 72%;
+}
+
+.ct-cart-toss.is-opening {
+  animation: ct-pocket-toss 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ct-cart-toss.is-closing {
+  animation: ct-pocket-exit 235ms cubic-bezier(0.55, 0, 0.9, 0.45) forwards;
+}
+
+@keyframes ct-pocket-toss {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 105vh, 0) rotate(-14deg) scale(0.84, 1.18);
+  }
+  14% {
+    opacity: 1;
+  }
+  54% {
+    transform: translate3d(0, -24px, 0) rotate(6deg) scale(0.93, 1.09);
+  }
+  74% {
+    transform: translate3d(0, 9px, 0) rotate(-2.5deg) scale(1.11, 0.89);
+  }
+  88% {
+    transform: translate3d(0, -3px, 0) rotate(1deg) scale(0.98, 1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
+  }
+}
+
+@keyframes ct-pocket-exit {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1);
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(0, 10px, 0) rotate(3deg) scale(1.07, 0.91);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 110vh, 0) rotate(-16deg) scale(0.84, 1.18);
+  }
+}
+
+/* Living Toy gentle float (pauses cleanly while holding back) */
+.ct-cart-float {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  perspective: 1150px;
+}
+
+.ct-cart-float.is-idle-float {
+  animation: ct-idle-float 3.3s ease-in-out infinite;
+}
+
+@keyframes ct-idle-float {
+  0%, 100% {
+    transform: translate3d(0, -4px, 0) rotate(0.6deg);
+  }
+  50% {
+    transform: translate3d(0, 4px, 0) rotate(-0.6deg);
+  }
+}
+
+/* 3D Mouse Tilt + Press-and-Hold 180° Flipper (NO filter on preserve-3d containers!) */
+.ct-cart-tilt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ct-cart-peek {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ct-cart-peek.is-holding-back {
+  transform: rotateY(180deg);
+}
+
+.ct-face-front,
+.ct-face-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  filter: drop-shadow(0 16px 28px rgba(14, 5, 2, 0.65));
+}
+
+.ct-face-front {
+  z-index: 2;
+  transform: rotateY(0deg) translateZ(2px);
+}
+
+.ct-face-front.is-hidden-face {
+  pointer-events: none;
+}
+
+.ct-face-back {
+  z-index: 1;
+  transform: rotateY(180deg) translateZ(2px);
+  pointer-events: none;
+}
+
+.ct-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.ct-foil-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.92;
+}
+
+/* Interactive Sticker Hit Zones & Dom's Hand-Drawn Torn Paper Residue */
+.ct-sticker-zone {
+  position: absolute;
+  z-index: 20;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ct-sticker-zone:focus-visible {
+  outline: 2px solid #fbb871;
+  outline-offset: 2px;
+}
+
+.ct-sticker-torn {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* Minimal Press-and-Hold Flip Arrow Button directly beneath Cartridge (identical to GAME DOM) */
+.ct-flip-hold-btn {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 10px);
+  transform: translateX(-50%);
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  color: rgba(255, 243, 230, 0.86);
+  background: rgba(42, 18, 8, 0.44);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  clip-path: polygon(
+    4px 0, calc(100% - 4px) 0,
+    calc(100% - 4px) 2px, calc(100% - 2px) 2px,
+    calc(100% - 2px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 4px) 100%, 4px 100%,
+    4px calc(100% - 2px), 2px calc(100% - 2px),
+    2px calc(100% - 4px), 0 calc(100% - 4px),
+    0 4px, 2px 4px,
+    2px 2px, 4px 2px
+  );
+  box-shadow: inset 0 -2px 0 rgba(20, 7, 2, 0.42);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 120ms ease,
+    opacity 160ms ease;
+}
+
+.ct-flip-hold-btn svg {
+  display: block;
+  pointer-events: none;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ct-flip-hold-btn:hover {
+  color: #fffdf8;
+  background: rgba(68, 30, 14, 0.68);
+}
+
+.ct-flip-hold-btn:hover svg {
+  transform: rotate(-18deg);
+}
+
+.ct-flip-hold-btn:focus-visible {
+  outline: 2px solid #fbb871;
+  outline-offset: 2px;
+}
+
+.ct-flip-hold-btn.is-holding {
+  color: #fffdf8;
+  background: rgba(191, 92, 48, 0.88);
+  transform: translateX(-50%) translateY(2px) scale(0.94);
+}
+
+.ct-flip-hold-btn.is-holding svg {
+  transform: rotate(-180deg);
+}
+
+@media (min-width: 768px) {
+  .ct-flip-hold-btn {
+    top: calc(100% + 12px);
+    width: 40px;
+    height: 30px;
+  }
+}
+
+/* ============================================================================
+   DOM LIVING DIALOGUE BUBBLE (dom-dialogue-bubble standard)
+   Ghost-framed so typed letters NEVER shift while box grows with cursor
+   ============================================================================ */
+.ct-bubble-slot {
+  position: relative;
+  z-index: 2;
+  width: min(390px, 94vw);
+  height: 188px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+  overflow: visible;
+}
+
+@media (min-width: 768px) {
+  .ct-bubble-slot {
+    width: var(--ct-slot-w, 440px);
+    height: auto;
+    min-height: 410px;
+    align-items: flex-start;
+    justify-content: center;
+    overflow: visible;
+  }
+}
+
+.ct-bubble-anchor {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  transform: translate3d(var(--mbx, 0px), var(--mby, 0px), 0);
+}
+
+@media (min-width: 768px) {
+  .ct-bubble-anchor {
+    justify-content: flex-start;
+    transform: translate3d(var(--bx, 0px), var(--by, 0px), 0);
+  }
+}
+
+.ct-bubble-frame {
+  position: relative;
+  display: inline-block;
+  width: max-content;
+  max-width: 94vw;
+}
+
+@media (min-width: 768px) {
+  .ct-bubble-frame {
+    flex-shrink: 0;
+    max-width: min(560px, calc(50vw + var(--ct-slot-w, 440px) / 2 - 245px));
+  }
+}
+
+.ct-bubble-ghost {
+  visibility: hidden;
+  pointer-events: none;
+  min-width: 120px;
+  min-height: 92px;
+  padding: 16px 20px 36px;
+  margin-bottom: 12px;
+}
+
+@media (min-width: 768px) {
+  .ct-bubble-ghost {
+    min-height: 96px;
+    padding: 18px 26px 38px;
+    margin-bottom: 0;
+  }
+}
+
+.ct-bubble-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  min-width: 120px;
+  max-width: 100%;
+  pointer-events: auto;
+  filter:
+    drop-shadow(0 6px 0 rgba(36, 14, 5, 0.78))
+    drop-shadow(0 14px 22px rgba(18, 6, 2, 0.45));
+  transition: opacity 200ms ease;
+}
+
+.ct-bubble-wrap.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  animation: none !important;
+}
+
+.ct-bubble-wrap.is-entering {
+  animation: ct-bubble-in-mobile 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (min-width: 768px) {
+  .ct-bubble-wrap.is-entering {
+    animation: ct-bubble-in-desktop 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+}
+
+@keyframes ct-bubble-in-mobile {
+  0% { opacity: 0; transform: translateY(12px) scale(0.92); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ct-bubble-in-desktop {
+  0% { opacity: 0; transform: translateX(-16px) scale(0.93); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.ct-bubble-face {
+  position: relative;
+  display: block;
+  min-width: 120px;
+  min-height: 92px;
+  padding: 16px 20px 36px;
+  background: #fffdf8;
+  color: #3a1b0e;
+  clip-path: polygon(
+    8px 0, calc(100% - 8px) 0,
+    calc(100% - 8px) 2px, calc(100% - 4px) 2px,
+    calc(100% - 4px) 4px, calc(100% - 2px) 4px,
+    calc(100% - 2px) 8px, 100% 8px,
+    100% calc(100% - 8px), calc(100% - 2px) calc(100% - 8px),
+    calc(100% - 2px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 2px), calc(100% - 8px) calc(100% - 2px),
+    calc(100% - 8px) 100%, 8px 100%,
+    8px calc(100% - 2px), 4px calc(100% - 2px),
+    4px calc(100% - 4px), 2px calc(100% - 4px),
+    2px calc(100% - 8px), 0 calc(100% - 8px),
+    0 8px, 2px 8px,
+    2px 4px, 4px 4px,
+    4px 2px, 8px 2px
+  );
+  box-shadow: inset 0 -4px 0 #ead6bf;
+}
+
+@media (min-width: 768px) {
+  .ct-bubble-face {
+    min-height: 96px;
+    padding: 18px 26px 38px;
+  }
+}
+
+.ct-bubble-text {
+  margin: 0;
+  text-align: left;
+  white-space: pre-wrap;
+  font-size: 29px;
+  line-height: 1.34;
+  color: #3a1b0e;
+}
+
+.ct-bubble-text strong {
+  color: #bf5c30;
+  font-weight: 700;
+}
+
+.ct-typing-cursor {
+  display: inline-block;
+  width: 10px;
+  height: 21px;
+  margin-left: 4px;
+  vertical-align: -3px;
+  background: #bf5c30;
+  animation: ct-cursor-blink 0.65s steps(2, end) infinite;
+}
+
+.ct-cursor-ghost {
+  animation: none !important;
+  visibility: hidden;
+}
+
+@media (min-width: 768px) {
+  .ct-bubble-text { font-size: 33px; }
+  .ct-typing-cursor { height: 24px; }
+}
+
+@keyframes ct-cursor-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.ct-bubble-nav {
+  position: absolute;
+  right: 12px;
+  bottom: 9px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ct-bubble-tri {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 90ms ease, color 120ms ease, background-color 120ms ease;
+}
+
+.ct-bubble-tri-prev { color: #a67c60; }
+.ct-bubble-tri-prev:hover { color: #1e6b73; background: rgba(30, 107, 115, 0.12); }
+.ct-bubble-tri-next { color: #bf5c30; }
+.ct-bubble-tri-next:hover { color: #8c3b16; background: rgba(191, 92, 48, 0.14); }
+.ct-bubble-tri-next.is-ready svg { animation: ct-tri-nudge 1s steps(2, end) infinite; }
+.ct-bubble-tri:active { transform: translateY(1px) scale(0.92); }
+
+@keyframes ct-tri-nudge {
+  0%, 100% { transform: translateX(0); opacity: 0.92; }
+  50% { transform: translateX(2px); opacity: 1; }
+}
+
+.ct-tail-desktop { display: none; }
+
+.ct-tail-mobile {
+  display: block;
+  width: 26px;
+  height: 14px;
+  margin: -2px auto 0;
+  background: #fffdf8;
+  clip-path: polygon(
+    1px 0, 25px 0, 25px 2px, 23px 2px, 23px 4px, 21px 4px, 21px 6px,
+    19px 6px, 19px 8px, 17px 8px, 17px 10px, 15px 10px, 15px 12px, 14px 12px,
+    14px 14px, 12px 14px, 12px 12px, 11px 12px, 11px 10px, 9px 10px, 9px 8px,
+    7px 8px, 7px 6px, 5px 6px, 5px 4px, 3px 4px, 3px 2px, 1px 2px
+  );
+}
+
+@media (min-width: 768px) {
+  .ct-tail-mobile { display: none; }
+
+  .ct-tail-desktop {
+    display: block;
+    position: absolute;
+    left: -12px;
+    top: 30px;
+    width: 14px;
+    height: 26px;
+    background: #fffdf8;
+    clip-path: polygon(
+      14px 1px, 12px 1px, 12px 3px, 10px 3px, 10px 5px, 8px 5px, 8px 7px,
+      6px 7px, 6px 9px, 4px 9px, 4px 11px, 2px 11px, 2px 12px, 0 12px,
+      0 14px, 2px 14px, 2px 15px, 4px 15px, 4px 17px, 6px 17px, 6px 19px,
+      8px 19px, 8px 21px, 10px 21px, 10px 23px, 12px 23px, 12px 25px, 14px 25px
+    );
+  }
+}
+
+/* Simple Lightweight Cursor-Following Tooltip on Desktop Stickers & Flip Button */
+.ct-cursor-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 98;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-999px, -999px, 0);
+  transition: opacity 110ms ease;
+  filter: drop-shadow(0 3px 0 rgba(28, 10, 4, 0.72));
+}
+
+.ct-cursor-tip.is-visible {
+  opacity: 1;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .ct-cursor-tip {
+    display: none !important;
+  }
+}
+
+.ct-cursor-tip-face {
+  display: inline-block;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #fff6ea;
+  white-space: nowrap;
+  clip-path: polygon(
+    3px 0, calc(100% - 3px) 0,
+    calc(100% - 3px) 2px, 100% 2px,
+    100% calc(100% - 2px), calc(100% - 3px) calc(100% - 2px),
+    calc(100% - 3px) 100%, 3px 100%,
+    3px calc(100% - 2px), 0 calc(100% - 2px),
+    0 2px, 3px 2px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-backdrop,
+  .ct-backdrop.is-closing,
+  .ct-cart-toss.is-opening,
+  .ct-cart-toss.is-closing,
+  .ct-cart-float.is-idle-float,
+  .ct-bubble-wrap.is-entering,
+  .ct-bubble-tri-next.is-ready svg {
+    animation: none !important;
+  }
+  .ct-cart-outer,
+  .ct-cart-tilt,
+  .ct-cart-peek,
+  .ct-flip-hold-btn svg,
+  .ct-bubble-wrap {
+    transition: none !important;
+  }
+}

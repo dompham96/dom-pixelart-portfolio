@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
-import { X, Copy, Check, ExternalLink, Mail, ShoppingBag, Sparkles, BookOpen } from 'lucide-react';
+import { useEffect } from 'react';
+import { X, ShoppingBag, Sparkles, BookOpen } from 'lucide-react';
 import type { ArtworkCollection, Locale, MerchItem } from '../types/content';
-import { getCollectionById, merchItems, siteProfile } from '../data';
+import { getCollectionById, merchItems } from '../data';
 import { getArtworkImageUrl } from '../game/sprites/placeholderArt';
 import { soundEngine } from '../audio/SoundEngine';
 import { AboutHandheldModal } from './AboutHandheldModal';
+import { ContactCartridgeModal } from './ContactCartridgeModal';
 
 interface ModalShellProps {
   title: string;
@@ -306,104 +307,5 @@ export function AboutModal({
 }
 
 export function ContactModal({ locale, onClose }: { locale: Locale; onClose: () => void }) {
-  const [copied, setCopied] = useState(false);
-
-  const copyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(siteProfile.email);
-      setCopied(true);
-      soundEngine.playChime();
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Fallback ignored if clipboard blocked
-    }
-  };
-
-  return (
-    <ModalShell
-      title={locale === 'vi' ? 'LIÊN HỆ VỚI DOM' : 'CONTACT DOM'}
-      subtitle={
-        locale === 'vi'
-          ? 'Commission, hợp tác dự án, đặt Postcard hoặc cà phê trò chuyện'
-          : 'Commissions, collaborations, postcards, or a quiet coffee chat'
-      }
-      onClose={onClose}
-    >
-      <p className="max-w-[65ch] text-sm leading-[1.65] text-[var(--dom-ink)] sm:text-base">
-        {siteProfile.contactMessage[locale]}
-      </p>
-
-      {/* Email block */}
-      <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-xl border-2 border-[var(--dom-border-strong)] bg-[var(--dom-canvas)] p-4 shadow-[0_3px_0_var(--dom-hard-shadow)] sm:flex-row sm:items-center">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--dom-border-strong)] bg-[var(--dom-accent)] text-[#5C240C]">
-            <Mail className="h-5 w-5" />
-          </span>
-          <div>
-            <div className="font-mono-code text-[11px] uppercase text-[var(--dom-ink-muted)]">
-              Email
-            </div>
-            <a
-              href={`mailto:${siteProfile.email}`}
-              className="font-mono-code text-sm font-semibold text-[var(--dom-ink)] hover:text-[var(--dom-accent-strong)]"
-            >
-              {siteProfile.email}
-            </a>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={copyEmail}
-          className="dom-btn-shell min-h-[42px]"
-        >
-          <span
-            className={`dom-btn-face font-pixel flex items-center gap-1.5 rounded-xl border-2 px-3.5 py-2 text-xs font-bold shadow-[0_3px_0_var(--dom-hard-shadow)] ${
-              copied
-                ? 'border-[#2E6B3E] bg-[#7FAD70] text-[#1D3B23]'
-                : 'dom-stamp-face'
-            }`}
-          >
-            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            <span>
-              {copied
-                ? locale === 'vi'
-                  ? 'Đã chép!'
-                  : 'Copied!'
-                : locale === 'vi'
-                  ? 'Chép Email'
-                  : 'Copy Email'}
-            </span>
-          </span>
-        </button>
-      </div>
-
-      <div className="dom-bayer-seam my-5 opacity-65" aria-hidden="true" />
-
-      {/* Social Links */}
-      <div>
-        <p className="font-pixel mb-3 text-sm font-bold uppercase tracking-wider text-[var(--dom-accent-strong)]">
-          {locale === 'vi' ? 'Tìm Dom trên mạng xã hội' : 'Find Dom online'}
-        </p>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {siteProfile.socials.map((s) => (
-            <a
-              key={s.id}
-              href={s.url}
-              target="_blank"
-              rel="noreferrer"
-              className="pixel-btn flex min-h-[52px] items-center justify-between rounded-xl px-3.5 py-2.5 text-left"
-            >
-              <div className="min-w-0">
-                <div className="font-pixel text-sm font-bold text-[var(--dom-ink)]">{s.label}</div>
-                <div className="font-mono-code truncate text-[11px] text-[var(--dom-ink-muted)]">
-                  {s.handle}
-                </div>
-              </div>
-              <ExternalLink className="h-4 w-4 shrink-0 text-[var(--dom-accent-strong)]" />
-            </a>
-          ))}
-        </div>
-      </div>
-    </ModalShell>
-  );
+  return <ContactCartridgeModal locale={locale} onClose={onClose} />;
 }
