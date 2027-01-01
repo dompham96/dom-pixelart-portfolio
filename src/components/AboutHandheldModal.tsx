@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Volume2, VolumeX, X } from 'lucide-react';
 import type { Locale } from '../types/content';
+import { soundEngine } from '../audio/SoundEngine';
 import '../styles/about-handheld.css';
 
 const BASE = import.meta.env.BASE_URL || '/';
@@ -877,7 +878,7 @@ export function AboutHandheldModal({
   onClose: () => void;
 }) {
   const [stepIdx, setStepIdx] = useState(0);
-  const [sfxEnabled, setSfxEnabled] = useState(true);
+  const [soundOn, setSoundOn] = useState<boolean>(() => soundEngine.isEnabled());
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true
   );
@@ -910,10 +911,16 @@ export function AboutHandheldModal({
   const bubbleFrameRef = useRef<HTMLDivElement | null>(null);
   const bubbleWrapRef = useRef<HTMLDivElement | null>(null);
 
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const sfxEnabledRef = useRef(sfxEnabled);
-  sfxEnabledRef.current = sfxEnabled;
   const isClosingRef = useRef(false);
+
+  // Keep top-right speaker synced with shared soundEngine & unlock on open
+  useEffect(() => {
+    setSoundOn(soundEngine.isEnabled());
+    soundEngine.unlockIfEnabled();
+    return soundEngine.subscribeState(() => {
+      setSoundOn(soundEngine.isEnabled());
+    });
+  }, []);
 
   const ditherRafRef = useRef<number | null>(null);
   const smearListRef = useRef<SmearParticle[]>([]);
@@ -959,128 +966,25 @@ export function AboutHandheldModal({
     }
   }, [stepIdx]);
 
-  // Retro Web Audio Synthesizer (Button click, chapter chime, RPG typing blip)
-  const ensureAudio = useCallback(() => {
-    if (!sfxEnabledRef.current) return null;
-    if (!audioCtxRef.current) {
-      const AC =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (AC) audioCtxRef.current = new AC();
-    }
-    const ctx = audioCtxRef.current;
-    if (ctx && ctx.state !== 'running') {
-      void ctx.resume().catch(() => {});
-    }
-    return ctx;
+  // Route all GAME DOM handheld SFX through the shared iOS/mobile-resilient soundEngine singleton
+  const playButtonSfx = useCallback((isNext: boolean, isNewChapter: boolean) => {
+    soundEngine.playHandheldButton(isNext, isNewChapter);
   }, []);
 
-  const playButtonSfx = useCallback(
-    (isNext: boolean, isNewChapter: boolean) => {
-      const ctx = ensureAudio();
-      if (!ctx || ctx.state !== 'running') return;
-      const now = ctx.currentTime;
-
-      const oscClick = ctx.createOscillator();
-      const gClick = ctx.createGain();
-      oscClick.type = 'square';
-      oscClick.frequency.setValueAtTime(isNext ? 260 : 210, now);
-      oscClick.frequency.exponentialRampToValueAtTime(isNext ? 540 : 150, now + 0.045);
-      gClick.gain.setValueAtTime(0.001, now);
-      gClick.gain.linearRampToValueAtTime(0.1, now + 0.005);
-      gClick.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-      oscClick.connect(gClick);
-      gClick.connect(ctx.destination);
-      oscClick.start(now);
-      oscClick.stop(now + 0.065);
-
-      const notes = isNewChapter
-        ? [523.25, 659.25, 783.99, 1046.5]
-        : isNext
-          ? [523.25, 783.99]
-          : [440.0, 349.23];
-
-      notes.forEach((freq, i) => {
-        const t = now + 0.03 + i * 0.055;
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, t);
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(isNewChapter ? 0.1 : 0.085, t + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
-        osc.connect(g);
-        g.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.18);
-      });
-    },
-    [ensureAudio]
-  );
-
   const playTypeBlip = useCallback((ch: string) => {
-    const ctx = audioCtxRef.current;
-    if (!sfxEnabledRef.current || !ctx || ctx.state !== 'running') return;
-    if (ch === ' ' || ch === '.' || ch === ',' || ch === '\n') return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'triangle';
-    const pitch = 430 + ((ch.charCodeAt(0) * 17) % 140);
-    osc.frequency.setValueAtTime(pitch, now);
-    osc.frequency.exponentialRampToValueAtTime(pitch * 0.85, now + 0.028);
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.032, now + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
-    osc.connect(g);
-    g.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.035);
+    if (ch === ' ' || ch === '.' || ch === ',' || ch === '\n' || ch === '…' || ch === '!') return;
+    soundEngine.playTypeBlip(ch);
   }, []);
 
   const playBootChime = useCallback(() => {
-    const ctx = ensureAudio();
-    if (!ctx || ctx.state !== 'running') return;
-    const now = ctx.currentTime;
-    // Iconic cozy handheld 2-note power-on ping (C6 -> C7)
-    [
-      { freq: 1046.5, delay: 0, dur: 0.08, gain: 0.065 },
-      { freq: 2093.0, delay: 0.065, dur: 0.26, gain: 0.07 },
-    ].forEach((n) => {
-      const t = now + n.delay;
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(n.freq, t);
-      g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(n.gain, t + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.001, t + n.dur);
-      osc.connect(g);
-      g.connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + n.dur + 0.01);
-    });
-  }, [ensureAudio]);
+    soundEngine.playHandheldBoot();
+  }, []);
 
   const playCloseBlip = useCallback(() => {
-    const ctx = ensureAudio();
-    if (!ctx || ctx.state !== 'running') return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(480, now);
-    osc.frequency.exponentialRampToValueAtTime(160, now + 0.14);
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.09, now + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-    osc.connect(g);
-    g.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.16);
-  }, [ensureAudio]);
+    soundEngine.playPopupClose();
+  }, []);
 
-  // Close Web Audio context and timers on unmount
+  // Cleanup timers and animation frames on unmount (shared soundEngine remains alive)
   useEffect(() => {
     return () => {
       if (typingTimerRef.current !== null) window.clearTimeout(typingTimerRef.current);
@@ -1088,9 +992,6 @@ export function AboutHandheldModal({
       if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
       if (ditherRafRef.current !== null) cancelAnimationFrame(ditherRafRef.current);
       if (smearRafRef.current !== null) cancelAnimationFrame(smearRafRef.current);
-      if (audioCtxRef.current) {
-        void audioCtxRef.current.close().catch(() => {});
-      }
     };
   }, []);
 
@@ -1848,21 +1749,27 @@ export function AboutHandheldModal({
         </span>
       </div>
 
-      {/* Top-Right Minimal Controls (SFX + Close) */}
+      {/* Top-Right Minimal Controls (Audio + Close) */}
       <div className="ah-top-controls" onClick={(e) => e.stopPropagation()}>
         <button
           type="button"
           className="ah-px-btn"
-          aria-label={sfxEnabled ? 'Mute SFX' : 'Unmute SFX'}
+          aria-label={
+            soundOn
+              ? locale === 'vi'
+                ? 'Tắt âm thanh'
+                : 'Mute sound'
+              : locale === 'vi'
+                ? 'Bật âm thanh'
+                : 'Unmute sound'
+          }
           onClick={() => {
-            const next = !sfxEnabled;
-            setSfxEnabled(next);
-            sfxEnabledRef.current = next;
-            if (next) playButtonSfx(true, false);
+            const next = soundEngine.toggle();
+            setSoundOn(next);
           }}
         >
           <span className="ah-px-btn-face ah-px-btn-cream">
-            {sfxEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </span>
         </button>
 
