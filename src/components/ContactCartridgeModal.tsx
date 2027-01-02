@@ -1492,7 +1492,14 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
                 key={`ct-bub-${bubbleEnterKey}`}
                 className={`ct-bubble-wrap ${!isDialogVisible ? 'is-hidden' : 'is-entering'}`}
               >
-                <div className="ct-tail-desktop" aria-hidden="true" />
+                {/* Dedicated filtered + clip-path background layer (ZERO text inside -> immune to GPU text-drop bug!) */}
+                <div className="ct-bubble-bg-layer" aria-hidden="true">
+                  <div className="ct-tail-desktop" />
+                  <div className="ct-bubble-bg-face" />
+                  <div className="ct-tail-mobile" />
+                </div>
+
+                {/* Unfiltered, unclipped foreground text & controls */}
                 <div className="ct-bubble-face">
                   <p className="ct-bubble-text">
                     {isDialogVisible && (
@@ -1558,7 +1565,6 @@ export function ContactCartridgeModal({ locale, onClose }: ContactCartridgeModal
                     </div>
                   )}
                 </div>
-                <div className="ct-tail-mobile" aria-hidden="true" />
               </div>
             </div>
           </div>

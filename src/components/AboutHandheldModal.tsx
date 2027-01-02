@@ -2104,7 +2104,14 @@ export function AboutHandheldModal({
                       : 'is-entering'
                 }`}
               >
-                <div className="ah-tail-desktop" aria-hidden="true" />
+                {/* Dedicated filtered + clip-path background layer (ZERO text inside -> immune to GPU text-drop bug!) */}
+                <div className="ah-bubble-bg-layer" aria-hidden="true">
+                  <div className="ah-tail-desktop" />
+                  <div className="ah-bubble-bg-face" />
+                  <div className="ah-tail-mobile" />
+                </div>
+
+                {/* Unfiltered, unclipped foreground text & controls */}
                 <div className="ah-bubble-face">
                   <p className="ah-bubble-text">
                     {!step.isTitleCard && (
@@ -2176,7 +2183,6 @@ export function AboutHandheldModal({
                     </div>
                   )}
                 </div>
-                <div className="ah-tail-mobile" aria-hidden="true" />
               </div>
             </div>
           </div>
